@@ -69,12 +69,12 @@ import '@fontsource-variable/jetbrains-mono';
        backgrounds, where teal-500 measures 2.89:1 and fails AA. */
     --aw-color-accent: var(--nrp-teal-700);
 
-    --aw-color-text-heading: var(--nrp-text-heading);
-    --aw-color-text-default: var(--nrp-text-body);
-    --aw-color-text-muted: var(--nrp-text-muted);
-    --aw-color-text-page: var(--nrp-text-body);
-    --aw-color-bg-page: var(--nrp-surface-page);
-    --aw-color-bg-page-dark: #0a1118;
+    /* An alias declared only here resolves against the LIGHT tokens and
+       carries that value into nested `.dark` regions. Any alias that must
+       follow the mode needs a twin in `.dark` below, as these three have.
+       The old --aw-color-text-* and --aw-color-bg-* aliases had none, which
+       broke `text-muted` inside the homepage hero; they are deleted, and
+       Tailwind maps those roles to --nrp-* directly. */
   }
 
   .dark {

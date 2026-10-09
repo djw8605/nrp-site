@@ -51,19 +51,28 @@ export default {
           4: 'var(--nrp-surface-4)',
         },
 
+        // Text roles point straight at the --nrp-* tokens, never at an alias
+        // declared on :root. A custom property resolves where it is declared,
+        // so `--aw-color-text-muted: var(--nrp-text-muted)` on :root froze the
+        // LIGHT value and carried it into nested `.dark` regions (Hero
+        // `whiteText`, WidgetWrapper `isDark`): `text-muted` measured 3.04:1 on
+        // the light-mode homepage hero. `default` and `muted` are older names
+        // for `body` and the muted role, kept for unmigrated widgets.
         heading: 'var(--nrp-text-heading)',
         body: 'var(--nrp-text-body)',
+        default: 'var(--nrp-text-body)',
+        muted: 'var(--nrp-text-muted)',
         link: 'var(--nrp-link)',
         ring: 'var(--nrp-ring)',
         hairline: 'var(--nrp-border-hairline)',
         danger: 'var(--nrp-danger)',
 
-        // Legacy AstroWind names, still consumed by unmigrated widgets.
+        // Legacy AstroWind names, still consumed by unmigrated widgets. These
+        // three are safe through the alias only because CustomStyles.astro
+        // redeclares each one inside `.dark` as well as on :root.
         primary: 'var(--aw-color-primary)',
         secondary: 'var(--aw-color-secondary)',
         accent: 'var(--aw-color-accent)',
-        default: 'var(--aw-color-text-default)',
-        muted: 'var(--aw-color-text-muted)',
       },
 
       borderColor: {

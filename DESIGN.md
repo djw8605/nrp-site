@@ -545,7 +545,10 @@ Both defaults have bitten this repo:
 5. **`WidgetWrapper` owns container width and vertical rhythm.** Never per-section.
 6. **Use the type scale classes**, not ad-hoc `text-*` sizes.
 7. **`--aw-*` tokens are legacy aliases** kept only so unmigrated widgets keep working. Never author
-   new code against them; delete each alias as its last consumer migrates.
+   new code against them; delete each alias as its last consumer migrates. An alias that must follow
+   the mode needs a twin inside `.dark` too: a custom property resolves where it is declared, so one
+   set only on `:root` carries the light value into nested `.dark` regions (Hero `whiteText`,
+   WidgetWrapper `isDark`). That broke `text-muted` inside the light-mode homepage hero (3.04:1).
 8. **Dark mode is not an afterthought.** Every `dark:` pairing gets checked. A color with no `dark:`
    variant is a bug.
 9. **Update this file** in the same change that adds a token or a component. A stale `DESIGN.md` is
