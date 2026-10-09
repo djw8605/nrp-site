@@ -359,8 +359,8 @@ edits:
 - **Admin is one NRP-wide role.** In the portal backend, admin is a single Authentik group, and you
   can manage a namespace when you are an admin and a member of it or of any namespace above it. So
   the page never shows a per-namespace admin role: members carry an "NRP admin" badge, the header
-  says "You can manage this" or "…through unl-hcc", and granting or removing admin lives on
-  `/userinfo`, where its platform-wide scope is stated in the confirmation.
+  says "You can manage this" or "…through unl-hcc", and granting or removing admin lives in each
+  member's actions menu on the Members tab, where its platform-wide scope is stated in the confirmation.
 - **Destructive actions are guarded in proportion.** Removing one member is immediate with a
   persistent Undo (no timeout). Bulk removal, leaving, and deleting a namespace confirm first.
   Delete is blocked, with links, while subgroups exist (the backend refuses it), and the confirm
@@ -368,6 +368,29 @@ edits:
 - **The namespace name is the page's `<h1>`**, in mono, with a copy control. The list and detail sit
   side by side from `lg`; below it they are separate screens and the "Namespaces" breadcrumb is the
   way back.
+
+### The account page
+
+`/userinfo` ([`vue/UserInfo.vue`](src/components/vue/UserInfo.vue), with `vue/userinfo/PodList.vue`)
+answers one question first: _where do I stand?_ Decisions that should survive edits:
+
+- **The account holder's name is the `<h1>`**, beside an initials disc. No Gravatar: it cost two
+  dependencies and sent a hash of the user's email to a third party.
+- **A status readout, then one next step.** A `<dl>` of Access / Namespaces / Usage policy, followed
+  by exactly one action for the state the person is in: not in a namespace yet (ask an admin, give
+  them your email), a user (how to start a namespace), or an NRP admin (manage namespaces, and the
+  responsibility that comes with it). Someone in no namespace has nothing running, so the usage rows
+  and section are hidden for them rather than reporting a vacuous "within policy".
+- **Policy facts come from the portal, not from copy.** Ranges render from `AllowedUtilization`;
+  `userinfo/format.ts` mirrors the portal's per-axis test (CPU only checked above `ignoreCpu`,
+  memory above `ignoreMem`), so the page never flags an axis the portal did not. Each axis states
+  its verdict in words ("Below 40%") and colour only repeats it.
+- **Admin views are contained.** Looking someone up writes `?user=` to the URL and puts a
+  "You are viewing … · Back to my account" bar above the `<h1>`. Other people's flagged pods sit
+  collapsed, one `<details>` per person; the nested list drops its own border (`bare`) rather than
+  nesting a panel in a panel.
+- **No AUP status is shown**, because the portal does not record one. The page links the AUP PDF
+  instead. Don't add a status without a backend field behind it.
 
 ### The endpoint readout
 
@@ -629,7 +652,7 @@ The `--aw-*` aliases exist so this can proceed incrementally. Update this table 
 `widgets/BlogLatestPosts.astro` · `widgets/Header.astro` · `widgets/Footer.astro` ·
 `widgets/Brands.astro` · `widgets/Steps.astro` · `widgets/Content.astro` · `ui/Timeline.astro` ·
 `common/AnnouncementBar.astro` · `widgets/People.astro` · `blog/GridItem.astro` ·
-`ai/EndpointPanel.astro` · `vue/namespaces/*` · `pages/_app.ts` (PrimeVue preset) · `pages/index.astro` · `pages/llmtoken.astro` · `pages/education.astro` · `pages/llms.astro` ·
+`ai/EndpointPanel.astro` · `vue/namespaces/*` · `vue/UserInfo.vue` · `vue/userinfo/*` · `pages/userinfo.astro` · `pages/_app.ts` (PrimeVue preset) · `pages/index.astro` · `pages/llmtoken.astro` · `pages/education.astro` · `pages/llms.astro` ·
 `pages/distributed-infrastructure.astro` · `pages/about.astro` · `pages/contact.astro`
 
 **Deleted** — ten widgets reachable only from the five removed AstroWind demo pages:
