@@ -11,6 +11,9 @@ import FAQs from '~/components/widgets/FAQs.astro';
 import CallToAction from '~/components/widgets/CallToAction.astro';
 import HeroWide from '~/components/widgets/HeroWide.astro';
 import WidgetWrapper from '~/components/ui/WidgetWrapper.astro';
+import Button from '~/components/ui/Button.astro';
+import HowItWorksDialog from '~/components/HowItWorksDialog.astro';
+import { Icon } from 'astro-icon/components';
 
 const metadata = {
   title: 'National Research Platform (NRP)',
@@ -240,16 +243,7 @@ const capabilities: Capability[] = [
   <!-- Hero ************************** -->
   <!-- The mission statement is the subtitle. It used to be a separate 56px
        strip below the hero, styled identically to the announcement bar. -->
-  <Hero
-    align="left"
-    whiteText={true}
-    bgImage={{ src: '~/assets/images/NRP_globe.jpg', alt: '' }}
-    stats={clusterStats}
-    actions={[
-      { text: 'Get started', href: '/documentation/userdocs/start/getting-started/', variant: 'primary' },
-      { text: 'Explore hosted LLMs', href: '/llms', variant: 'secondary' },
-    ]}
-  >
+  <Hero align="left" whiteText={true} bgImage={{ src: '~/assets/images/NRP_globe.jpg', alt: '' }} stats={clusterStats}>
     <!-- Hero copy follows /about's framing, which reads better than the old
          feature-list pitch: say what the NRP *is* first, then who it is for. -->
     <Fragment slot="title">Shared research computing, run by the people who use it</Fragment>
@@ -258,6 +252,37 @@ const capabilities: Capability[] = [
       The National Research Platform pools GPUs, petabyte-scale storage, and hosted open-weight AI models across more
       than 70 institutions. It is free to U.S. nonprofit research and education, funded by the National Science
       Foundation and governed by the community that contributes to it.
+    </Fragment>
+
+    <!-- A slot rather than the `actions` array so the third entry can be a
+         <button> with its icon leading. The first two are exactly what the array
+         rendered (Hero gives array actions `w-full sm:w-auto`).
+
+         The explainer trigger is tertiary on purpose: it is a detour, and the
+         two actions beside it are the ones the hero exists for.
+
+         It takes the lead's `text-white/85` rather than .btn-tertiary's
+         `text-muted`, so it reads as part of the hero copy it sits under rather
+         than as a dimmer third button. ~13:1 on the hero in both modes; the
+         muted grey would pass too (~8.1:1), this is a choice of voice. -->
+    <Fragment slot="actions">
+      <Button
+        text="Get started"
+        href="/documentation/userdocs/start/getting-started/"
+        variant="primary"
+        class="w-full sm:w-auto"
+      />
+      <Button text="Explore hosted LLMs" href="/llms" variant="secondary" class="w-full sm:w-auto" />
+      <button
+        type="button"
+        class="btn btn-tertiary w-full gap-2 text-white/85 hover:text-white sm:w-auto"
+        aria-haspopup="dialog"
+        aria-controls="how-it-works-dialog"
+        data-how-it-works-open
+      >
+        <Icon name="tabler:player-play-filled" class="h-4 w-4 shrink-0" aria-hidden="true" />
+        See how it works (1 min)
+      </button>
     </Fragment>
 
     {
@@ -314,6 +339,8 @@ const capabilities: Capability[] = [
       </a>
     </Fragment>
   </Hero>
+
+  <HowItWorksDialog />
 
   <!-- Value proposition ************* -->
   <!-- Directly under the hero, ahead of the announcement band, so the first

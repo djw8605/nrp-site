@@ -178,7 +178,14 @@ const bodyColor = whiteText ? 'text-white/85' : 'text-muted';
             }
             {
               actions && (
-                <div class={twMerge('mt-7 flex flex-col gap-3 sm:flex-row', isCentered && 'sm:justify-center')}>
+                /* sm:flex-wrap: three actions overrun the 592px track at 640px.
+                   Without it they shrink and wrap their labels inside the buttons. */
+                <div
+                  class={twMerge(
+                    'mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap',
+                    isCentered && 'sm:justify-center'
+                  )}
+                >
                   {Array.isArray(actions) ? (
                     actions.map((action) => <Button {...(action || {})} class="w-full sm:w-auto" />)
                   ) : (

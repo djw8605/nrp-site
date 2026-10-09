@@ -1,0 +1,233 @@
+---
+/**
+ * The "How NRP works" explainer: static/how-it-works.html, played inside a
+ * native <dialog>. Any element carrying `data-how-it-works-open` opens it; the
+ * homepage hero has the one trigger.
+ *
+ * The animation is a self-contained document and is kept that way -- its embed
+ * contract (?embed=1, &theme=, and the nrp-how:* postMessages) is documented at
+ * the top of its script. This component owns only the frame around it.
+ *
+ * The iframe has no src until the dialog opens, so the homepage pays nothing for
+ * it, and loses it again on close, so a second viewing starts from step 1.
+ */
+import { Icon } from 'astro-icon/components';
+---
+
+<dialog id="how-it-works-dialog" class="how-dialog" aria-labelledby="how-it-works-title">
+  <div class="how-bar">
+    <h2 id="how-it-works-title" class="font-display text-h4 font-semibold text-heading">How NRP works</h2>
+    <button
+      type="button"
+      class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-label="Close"
+      data-how-it-works-close
+    >
+      <Icon name="tabler:x" class="h-6 w-6" aria-hidden="true" />
+    </button>
+  </div>
+  <iframe class="how-iframe" title="How the National Research Platform works"></iframe>
+</dialog>
+
+<style>
+  /* Sized here rather than with utilities because the numbers come in pairs
+     that only make sense together: the iframe takes min(820px, 88vh), and the
+     dialog's flex column lets it give that back on a short viewport instead of
+     pushing the close button off the top.
+
+     860px, not wider: the animation's diagram is 1000x620 and scales with the
+     frame's width, so width is what decides whether the step text and the
+     Back/Pause/Next controls land inside that height. At 1100px the controls
+     sat below the fold of a 1440x900 window, reachable only by scrolling the
+     iframe. At 860px they end 126px clear of it at 1280x800 and up; the longest
+     step's last line still overruns by ~27px below ~920px of viewport height.
+     Under ~800px tall (a 1280x720 laptop) the controls fall out of view again,
+     and the frame scrolls. */
+  .how-dialog {
+    width: min(860px, 96vw);
+    max-width: none;
+    max-height: calc(100dvh - 1rem);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--nrp-border-hairline);
+    border-radius: 0.5rem;
+    background: var(--nrp-surface-page);
+    color: var(--nrp-text-body);
+  }
+
+  .how-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Literal colour, not a token: alpha on a --nrp-* token does not work
+     (DESIGN.md section 2), and this is the hero's own scrim colour. */
+  .how-dialog::backdrop {
+    background: rgb(7 12 18 / 0.72);
+  }
+
+  .how-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0.25rem 0.25rem 1.25rem;
+    border-bottom: 1px solid var(--nrp-border-hairline);
+  }
+
+  .how-iframe {
+    display: block;
+    flex: 0 1 auto;
+    width: 100%;
+    height: min(820px, 88vh);
+    min-height: 0;
+    border: 0;
+  }
+
+  /* The animation switches to its stacked layout at the same width. */
+  @media (max-width: 759.98px) {
+    .how-dialog {
+      width: 100dvw;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .how-bar {
+      padding-top: calc(0.25rem + env(safe-area-inset-top, 0px));
+      padding-left: 1rem;
+    }
+
+    .how-iframe {
+      flex: 1 1 auto;
+      height: auto;
+    }
+  }
+</style>
+
+<script>
+  const DIALOG_ID = 'how-it-works-dialog';
+  const HASH = '#how-it-works';
+  const SRC = '/how-it-works.html?embed=1';
+
+  // The element focus goes back to on close. Set on click; falls back to the
+  // first trigger when the dialog opened from the URL hash.
+  let returnTo: HTMLElement | null = null;
+
+  const getDialog = () => document.getElementById(DIALOG_ID) as HTMLDialogElement | null;
+
+  function lockScroll(lock: boolean) {
+    const root = document.documentElement.style;
+    // scrollbar-gutter keeps the page from shifting sideways when the
+    // scrollbar disappears.
+    root.overflow = lock ? 'hidden' : '';
+    root.scrollbarGutter = lock ? 'stable' : '';
+  }
+
+  function setHash(on: boolean) {
+    const url = on ? HASH : location.pathname + location.search;
+    // history.state is passed through: Astro's router keeps its own bookkeeping
+    // there, and replacing it with null breaks back/forward scroll restoration.
+    history.replaceState(history.state, '', url);
+  }
+
+  function open(dialog: HTMLDialogElement) {
+    if (dialog.open) return;
+    const iframe = dialog.querySelector('iframe')!;
+    const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    iframe.src = `${SRC}&theme=${theme}`;
+    lockScroll(true);
+    dialog.showModal();
+    if (location.hash !== HASH) setHash(true);
+  }
+
+  // Undo everything open() did. Idempotent, and keyed on the iframe's src so a
+  // second call finds nothing left to do.
+  function teardown(dialog: HTMLDialogElement, { leaving = false } = {}) {
+    const iframe = dialog.querySelector('iframe')!;
+    if (!iframe.hasAttribute('src')) return;
+    // Unload, not just hide: removing src alone leaves the old document running
+    // in some engines, so navigate the frame away first.
+    iframe.contentWindow?.location.replace('about:blank');
+    iframe.removeAttribute('src');
+    lockScroll(false);
+    // A view transition is replacing the page, and the URL already belongs to
+    // the next one; so does focus.
+    if (leaving) return;
+    if (location.hash === HASH) setHash(false);
+    (returnTo ?? document.querySelector<HTMLElement>('[data-how-it-works-open]'))?.focus();
+    returnTo = null;
+  }
+
+  // Every close path comes through here and tears down synchronously, rather
+  // than waiting on the `close` event: that one is queued behind rendering
+  // (measured ~170ms after dialog.close(), and indefinitely in a hidden tab),
+  // so a quick reopen could otherwise land before the teardown of the last close.
+  function shut(dialog: HTMLDialogElement, opts?: { leaving?: boolean }) {
+    if (dialog.open) dialog.close();
+    teardown(dialog, opts);
+  }
+
+  function init() {
+    const dialog = getDialog();
+    if (!dialog) return;
+
+    // A fresh dialog arrives with every page swap, so this binds once per
+    // element; the guard only matters if the same DOM is ever initialised twice.
+    if (!dialog.dataset.bound) {
+      dialog.dataset.bound = 'true';
+      dialog.querySelector('[data-how-it-works-close]')?.addEventListener('click', () => shut(dialog));
+      // Escape with focus in this document. (With focus inside the iframe the
+      // keypress never reaches us; the frame posts nrp-how:close instead.)
+      dialog.addEventListener('cancel', () => shut(dialog));
+      // The dialog has no padding, so a click whose target is the dialog
+      // itself landed on the backdrop.
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) shut(dialog);
+      });
+      // Backstop for any close path not listed above. By the time this fires
+      // the dialog may already be open again, so only tear down if it isn't.
+      dialog.addEventListener('close', () => {
+        if (!dialog.open) teardown(dialog);
+      });
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-how-it-works-open]').forEach((trigger) => {
+      if (trigger.dataset.bound) return;
+      trigger.dataset.bound = 'true';
+      trigger.addEventListener('click', () => {
+        returnTo = trigger;
+        open(dialog);
+      });
+    });
+
+    if (location.hash === HASH) open(dialog);
+  }
+
+  // Module scripts run once per full load, so these window/document listeners
+  // are registered exactly once. Per-page DOM is handled by init().
+  document.addEventListener('astro:page-load', init);
+
+  document.addEventListener('astro:before-swap', () => {
+    const dialog = getDialog();
+    if (dialog) shut(dialog, { leaving: true });
+  });
+
+  window.addEventListener('hashchange', () => {
+    const dialog = getDialog();
+    if (dialog && location.hash === HASH) open(dialog);
+  });
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== location.origin) return;
+    const dialog = getDialog();
+    const iframe = dialog?.querySelector('iframe');
+    if (!dialog?.open || event.source !== iframe?.contentWindow) return;
+    if (event.data?.type === 'nrp-how:close') shut(dialog);
+    // nrp-how:ended and nrp-how:cta need nothing from the frame: the end
+    // buttons navigate the top window themselves.
+  });
+</script>
