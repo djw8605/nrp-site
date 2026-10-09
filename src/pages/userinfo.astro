@@ -4,12 +4,15 @@ import UserInfo from '~/components/vue/UserInfo.vue';
 import WidgetWrapper from '~/components/ui/WidgetWrapper.astro';
 
 const metadata = {
-  title: 'User Information',
+  title: 'User info',
+  description:
+    'Your NRP account: what you can do, the namespaces you belong to, and whether your pods are within the usage policy.',
 };
 ---
 
 <Layout metadata={metadata}>
-  <WidgetWrapper titleAs="h1" containerClass="py-2 md:py-4 lg:py-6" title="User Information">
+  {/* The island renders the page's one <h1>: the account holder's name once loaded. */}
+  <WidgetWrapper rhythm="tight">
     <UserInfo client:only="vue" />
   </WidgetWrapper>
 </Layout>
