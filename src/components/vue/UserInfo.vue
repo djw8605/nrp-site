@@ -25,18 +25,50 @@
   </section>
 
   <div v-else-if="shown" class="grid gap-10">
-    <!-- Admin context bar: says whose account is on screen, and how to get back -->
-    <div
-      v-if="viewed"
-      class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-hairline bg-surface-2 px-4 py-3"
-      role="status"
+    <!-- Admin bar: user lookup first, since it is why admins open this page; while
+         viewing someone it also says whose account is on screen and how to get back. -->
+    <section
+      v-if="me?.IsAdmin"
+      class="grid gap-3 rounded-lg border border-hairline bg-surface-2 px-4 py-3"
+      aria-label="NRP admin tools"
     >
-      <p class="text-sm text-body">
-        You are viewing <span class="font-semibold text-heading">{{ displayName(viewed) }}</span
-        >'s account as an NRP admin.
-      </p>
-      <button type="button" class="btn-secondary !px-4 !py-1.5 text-sm" @click="backToMe">Back to my account</button>
-    </div>
+      <div v-if="viewed" class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
+        <p class="text-sm text-body" role="status">
+          You are viewing <span class="font-semibold text-heading">{{ displayName(viewed) }}</span
+          >'s account as an NRP admin.
+        </p>
+        <button type="button" class="btn-secondary !px-4 !py-1.5 text-sm" @click="backToMe">Back to my account</button>
+      </div>
+      <form
+        role="search"
+        aria-label="Look up a user"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2"
+        @submit.prevent="lookupChosen"
+      >
+        <label for="ui-lookup" class="text-sm font-semibold text-heading">
+          {{ viewed ? 'Look up another user' : 'Look up a user' }}
+        </label>
+        <div class="min-w-[14rem] flex-1">
+          <AutoComplete
+            v-model="chosen"
+            input-id="ui-lookup"
+            option-label="Title"
+            force-selection
+            fluid
+            :suggestions="suggestions"
+            :min-length="3"
+            placeholder="Name or email, at least 3 characters"
+            :aria-describedby="lookupError ? 'ui-lookup-error' : undefined"
+            @complete="suggest"
+            @option-select="lookupChosen"
+          />
+        </div>
+        <button type="submit" class="btn-secondary !px-4 !py-2 text-sm" :disabled="lookingUp">
+          {{ lookingUp ? 'Looking up…' : 'Look up' }}
+        </button>
+      </form>
+      <p v-if="lookupError" id="ui-lookup-error" class="text-sm text-body" role="alert">{{ lookupError }}</p>
+    </section>
 
     <!-- Identity -->
     <header class="flex items-start gap-4">
@@ -227,32 +259,6 @@
       </div>
     </section>
 
-    <!-- Admin: look up a user -->
-    <section v-if="me?.IsAdmin" class="grid gap-3" aria-labelledby="ui-lookup-h">
-      <h2 id="ui-lookup-h" class="font-display text-h3 font-semibold text-heading">Look up a user</h2>
-      <form class="flex max-w-2xl flex-wrap items-end gap-3" @submit.prevent="lookupChosen">
-        <label class="grid min-w-[16rem] flex-1 gap-1.5">
-          <span class="text-sm font-semibold text-heading">Name or email</span>
-          <AutoComplete
-            v-model="chosen"
-            input-id="ui-lookup"
-            option-label="Title"
-            force-selection
-            fluid
-            :suggestions="suggestions"
-            :min-length="3"
-            placeholder="At least 3 characters"
-            @complete="suggest"
-            @option-select="lookupChosen"
-          />
-        </label>
-        <button type="submit" class="btn-secondary !px-4 !py-2 text-sm" :disabled="lookingUp">
-          {{ lookingUp ? 'Looking up…' : 'Look up' }}
-        </button>
-      </form>
-      <p v-if="lookupError" class="text-sm text-body" role="alert">{{ lookupError }}</p>
-    </section>
-
     <!-- Ground rules -->
     <aside v-if="!viewed" class="grid max-w-2xl gap-2 border-t border-hairline pt-6 text-sm text-muted">
       <p>
@@ -415,6 +421,8 @@ const lookup = async (id: string) => {
   lookupError.value = '';
   try {
     viewed.value = await getInfo(id);
+    // The admin bar now names who is on screen, so empty the field for the next lookup.
+    chosen.value = null;
     writeUrl(id);
     window.scrollTo({ top: 0 });
   } catch (err: unknown) {
