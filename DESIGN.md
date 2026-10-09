@@ -772,17 +772,22 @@ paragraph above this one: color the framework, don't reimplement it.
 ### The port selector
 
 [`docs/PortSelector.astro`](src/components/docs/PortSelector.astro) on the Networking admin page
-lists what a contributed node must keep reachable, filtered by the services it runs. Its data is
-[`src/data/node-ports.ts`](src/data/node-ports.ts), and each rule there names the Calico
+lists the ports a contributed node has open to the internet, filtered by the services it runs. Its
+data is [`src/data/node-ports.ts`](src/data/node-ports.ts), and each rule there names the Calico
 `GlobalNetworkPolicy` it mirrors. The policy is the source of truth; that file follows it.
+
+It shows internet-facing ports only. An earlier draft also listed node-to-node, perfSONAR-host, and
+outbound rules, each qualified by who could reach it, and readers took those for firewall entries to
+maintain. Every one of them is scoped to a host list that changes constantly, and the answer to all
+of them is the same: leave the node unfiltered. One sentence of page text says so.
 
 It has no script. Every port row carries the ids of the capabilities that need it
 (`data-when="base globus"`), and one generated `:has(#id:checked)` rule per optional capability
 shows those rows. Behind an `@supports selector(:has(*))` guard, a browser without `:has()` shows
 every row: the complete list, not an empty one. The always-required row is a drawn check, not a
 disabled checkbox, because a disabled box ignores `accent-color` and read as unchecked in light
-mode. The result pane threads one port column through group and list with `subgrid`, so
-explanations align across groups, and below a 28rem container it stacks each plate above its text.
+mode. Below a 28rem container each port plate stacks above its text, so the wide Globus range
+doesn't squeeze the explanations into a strip.
 
 **One deliberate exception to the teal-ramp rule lives here.** The benchmark chart on
 `/documentation/userdocs/ai/llm-managed/models` colours each bar by the model's creator, from a

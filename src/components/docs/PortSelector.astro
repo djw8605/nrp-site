@@ -1,7 +1,8 @@
 ---
 /**
- * Pick the services a contributed node will run; read off what must be
- * reachable. Data and its provenance live in `src/data/node-ports.ts`.
+ * Pick the services a contributed node will run; read off the ports it will
+ * have open to the internet. Data, its provenance, and what is deliberately
+ * left out live in `src/data/node-ports.ts`.
  *
  * No script. Each port row carries the ids of every capability that needs it
  * (`data-when="base globus"`), and one generated `:has()` rule per capability
@@ -14,40 +15,26 @@
  * routes load no Tailwind). Text on the result pane's gray-6 fill is gray-2 or
  * white, never gray-3: gray-3 on gray-6 measures 4.49:1 in dark mode.
  */
-import { nodeCapabilities, portText, scopeLabels, type PortRule, type PortScope } from '~/data/node-ports';
+import { nodeCapabilities, portText, type PortRule } from '~/data/node-ports';
 
 interface Row extends PortRule {
   key: string;
   when: string[];
 }
 
-// One row per (scope, port, protocol), however many capabilities need it. The
-// first capability to declare a port supplies its explanation; `base` is
-// listed first and always on, so a shared port reads as the baseline reason.
-const rowsByScope = new Map<PortScope, Row[]>((Object.keys(scopeLabels) as PortScope[]).map((scope) => [scope, []]));
+// One row per port, however many capabilities need it. The first capability
+// to declare a port supplies its explanation; `base` is listed first and always
+// on, so a shared port reads as the baseline reason.
 const rowIndex = new Map<string, Row>();
 for (const cap of nodeCapabilities) {
   for (const rule of cap.rules) {
-    const key = `${rule.scope}|${portText(rule)}`;
+    const key = portText(rule);
     const existing = rowIndex.get(key);
-    if (existing) {
-      existing.when.push(cap.id);
-      continue;
-    }
-    const row = { ...rule, key, when: [cap.id] };
-    rowIndex.set(key, row);
-    rowsByScope.get(rule.scope)!.push(row);
+    if (existing) existing.when.push(cap.id);
+    else rowIndex.set(key, { ...rule, key, when: [cap.id] });
   }
 }
-
-const groups = [...rowsByScope]
-  .filter(([, rows]) => rows.length > 0)
-  .map(([scope, rows]) => ({
-    scope,
-    label: scopeLabels[scope],
-    rows,
-    when: [...new Set(rows.flatMap((r) => r.when))],
-  }));
+const rows = [...rowIndex.values()];
 
 const inputId = (id: string) => `ps-cap-${id}`;
 
@@ -98,25 +85,20 @@ ${nodeCapabilities
     </div>
 
     <div class="ps-col ps-col--result" aria-live="polite">
-      <p class="ps-title">Must be reachable</p>
-      {
-        groups.map((group) => (
-          <div class="ps-group" data-when={group.when.join(' ')}>
-            <p class="ps-label">{group.label}</p>
-            <ul class="ps-rows">
-              {group.rows.map((row) => (
-                <li class="ps-row" data-when={row.when.join(' ')}>
-                  <code class="ps-port">{portText(row)}</code>
-                  <span class="ps-row-text">
-                    <span class="ps-name">{row.label}</span>
-                    <span class="ps-why">{row.why}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
+      <p class="ps-title">Open to the internet</p>
+      <ul class="ps-rows">
+        {
+          rows.map((row) => (
+            <li class="ps-row" data-when={row.when.join(' ')}>
+              <code class="ps-port">{portText(row)}</code>
+              <span class="ps-row-text">
+                <span class="ps-name">{row.label}</span>
+                <span class="ps-why">{row.why}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </div>
 </div>
@@ -144,20 +126,9 @@ ${nodeCapabilities
     min-width: 0;
   }
 
-  /* One port column for the whole pane, threaded through group and list by
-     subgrid, so descriptions line up across groups and the column is only as
-     wide as the widest port actually showing. */
   .ps-col--result {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    align-content: start;
-    column-gap: 0.75rem;
     background: var(--sl-color-gray-6);
     border-inline-start: 1px solid var(--sl-color-gray-5);
-  }
-
-  .ps-col--result > * {
-    grid-column: 1 / -1;
   }
 
   .ps-title {
@@ -244,34 +215,12 @@ ${nodeCapabilities
     color: var(--sl-color-gray-3);
   }
 
-  .ps-group {
-    --ps-display: grid;
-    display: grid;
-    grid-template-columns: subgrid;
-  }
-
-  .ps-group > * {
-    grid-column: 1 / -1;
-  }
-
-  .ps-group + .ps-group {
-    margin-block-start: 1.25rem;
-  }
-
-  .ps-label {
-    margin: 0 0 0.6rem;
-    font-size: var(--sl-text-2xs);
-    font-weight: 600;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: var(--sl-color-gray-2);
-  }
-
+  /* Port plates share one column, only as wide as the widest port showing,
+     so the names line up. */
   .ps-rows {
     display: grid;
-    grid-template-columns: subgrid;
-    row-gap: 0.7rem;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.7rem 0.75rem;
   }
 
   .ps-row {
@@ -340,7 +289,7 @@ ${nodeCapabilities
   /* At phone width a wide plate (the Globus range) would squeeze every
      explanation into a strip, so each plate sits above its text instead. */
   @container (max-width: 28rem) {
-    .ps-col--result {
+    .ps-rows {
       grid-template-columns: minmax(0, 1fr);
     }
 

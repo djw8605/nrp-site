@@ -22,8 +22,8 @@ You can review the [current policy applied to the cluster](https://gitlab.nrp-na
 
 ## Ports by node type
 
-The simplest arrangement is still the one above: open the node to the world and let the Calico policy filter it. If your campus can't do that, the panel below lists what has to stay reachable. Tick the services the node will run.
+Most of what a node receives comes from other Nautilus nodes: the pod network, the kubelet, and storage, on many ports. Those nodes number in the hundreds and change constantly, so a campus firewall can't track them. Leave the node unfiltered and the Calico policy handles it.
 
-Traffic between Nautilus nodes is a single rule: the policy admits every port from the hosts in the [networkset](https://gitlab.nrp-nautilus.io/prp/calico/-/blob/master/networksets.yaml). That covers the VXLAN overlay, the kubelet, Calico's internal traffic, and storage, so a campus ACL only needs to allow the networkset, not individual ports.
+From the rest of the internet, a node accepts only a short list of ports, set by the services it runs. Tick them below to see the list, for example for your security office.
 
 <PortSelector />
