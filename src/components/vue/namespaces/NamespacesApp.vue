@@ -54,7 +54,7 @@
       <NamespaceList
         :index="index"
         :selected="selected"
-        :default-view="userInfo.IsNrpAdmin ? 'tree' : 'mine'"
+        :default-view="index.memberPaths.size ? 'mine' : 'tree'"
         @select="select"
       />
     </aside>

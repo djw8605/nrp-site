@@ -46,7 +46,7 @@
             ? `None of your namespaces match "${query.trim()}".`
             : 'You are not a direct member of any namespace.'
         }}
-        <button v-if="filter.q" type="button" class="link-quiet" @click="setView('tree')">Search the tree</button>
+        <button v-if="filter.q" type="button" class="link-quiet" @click="view = 'tree'">Search the tree</button>
       </p>
       <ul>
         <li v-for="row in mineRows" :key="row.path">
