@@ -803,6 +803,33 @@ creator's own brand colour, then luminance is pinned into the window where a whi
 measured ratios are in that file's header. Colour is never the only code there — every bar also
 carries its creator's mark, its printed score, and its rank.
 
+### The contributor layer stack
+
+[`docs/ContribLayers.astro`](src/components/docs/ContribLayers.astro) sits in the Responsibilities
+section of the new contributor guide, directly under "the NRP owns everything from the firmware up",
+and draws that sentence: a node's layers as 3D slabs, bracketed by who answers for each. Researchers
+build on workloads, the NRP operates Kubernetes, the OS, and IPMI/firmware, and campuses own and host
+the hardware.
+
+- **HTML and CSS, not SVG.** The layer names are real text, so they reflow at phone width and read in
+  order to a screen reader. The DOM is grouped by party (label, then its layers) under
+  `display: contents`, and the grid places each piece.
+- **One colour per party.** The NRP's slabs fill with `accent-high` and its label is the large one,
+  because that bracket is the point of the figure. The researcher layer is an outlined gray slab.
+  Campus hardware is Starlight's orange, used here as a category and not as a caution.
+- **A switch moves the boundary.** A site gives the NRP either IPMI or root SSH with sudo, and the
+  segmented control above the stack (real radios, visually restyled) shows what each choice costs.
+  Under SSH the IPMI · Firmware · BIOS slab turns campus orange (`orange-low` fill, `orange-high`
+  text, because no single token gives dark text on mid orange in both modes), both brackets move one
+  layer, and the captions change. As in the port selector, `.cl:has(#cl-access-ssh:checked)` does it
+  with no script. Without `:has()` the switch is hidden and the default IPMI state stands alone.
+- **The faces mix with literal `white` and `black`.** That is shading, not palette: light falls from
+  above in both themes, so a token that flips with the mode would light the slabs from below in one
+  of them.
+- **Hosted services are not a layer.** JupyterHub, Coder and the LLM endpoint are listed under "What
+  your researchers get" just above the figure. An earlier draft put them in the top layer under a
+  "community builds" bracket, which told a contributor they would have to build them.
+
 ---
 
 ## 12. Naming
