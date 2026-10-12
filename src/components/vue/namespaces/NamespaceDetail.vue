@@ -41,7 +41,10 @@
       <span class="rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-heading">{{ accessLabel }}</span>
     </div>
 
-    <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-hairline py-4 text-sm sm:grid-cols-3">
+    <dl
+      class="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-hairline py-4 text-sm"
+      :class="tenants.length ? 'sm:grid-cols-4' : 'sm:grid-cols-3'"
+    >
       <div>
         <dt class="text-xs text-muted">PI</dt>
         <dd class="font-medium text-heading">{{ info.pi || '—' }}</dd>
@@ -53,6 +56,10 @@
       <div>
         <dt class="text-xs text-muted">Grant</dt>
         <dd class="font-mono text-sm text-heading">{{ info.grant || '—' }}</dd>
+      </div>
+      <div v-if="tenants.length">
+        <dt class="text-xs text-muted">{{ tenants.length === 1 ? 'Hardware owner' : 'Hardware owners' }}</dt>
+        <dd class="font-medium text-heading">{{ tenants.map((t) => t.Name).join(', ') }}</dd>
       </div>
     </dl>
 
@@ -134,7 +141,9 @@
           :info="info"
           :features="enabledFeatures"
           :is-nrp-admin="isNrpAdmin"
+          :tenants="tenants"
           @select="$emit('select', $event)"
+          @tenants-changed="loadTenants"
           @deleted="$emit('deleted', path, parentPath(path))"
           @saved="loadInfo"
         />
@@ -169,7 +178,17 @@ import MembersTab from './MembersTab.vue';
 import SubgroupsTab from './SubgroupsTab.vue';
 import DetailsTab from './DetailsTab.vue';
 import SettingsTab from './SettingsTab.vue';
-import { ancestors, FEATURES, leaf, managedThrough, parentPath, rpc, type Feature, type Index } from './model';
+import {
+  ancestors,
+  FEATURES,
+  leaf,
+  managedThrough,
+  parentPath,
+  rpc,
+  type Feature,
+  type Index,
+  type Tenant,
+} from './model';
 
 const props = defineProps<{
   path: string;
@@ -217,6 +236,19 @@ const loadInfo = async () => {
   }
 };
 loadInfo();
+
+// NetBox tenants (hardware owners) linked to this group through its Authentik
+// "tenants" attribute. A failure here only hides the row, so it stays quiet.
+const tenants = ref<Tenant[]>([]);
+const loadTenants = async () => {
+  try {
+    const r = await rpc.request({ method: 'user.GetNamespaceTenants', params: { Namespace: name.value } });
+    tenants.value = r?.Tenants ?? [];
+  } catch (err: unknown) {
+    console.error('Could not load hardware owners', err);
+  }
+};
+loadTenants();
 
 const enabledFeatures = computed<string[]>(() => {
   if (Array.isArray(info.value.features)) return info.value.features;

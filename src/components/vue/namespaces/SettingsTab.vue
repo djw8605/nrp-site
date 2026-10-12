@@ -24,6 +24,59 @@
       </div>
     </section>
 
+    <section class="grid gap-3 border-b border-hairline pb-6" aria-labelledby="ns-tenants-h">
+      <h2 id="ns-tenants-h" class="font-display text-h4 font-semibold text-heading">Hardware owners</h2>
+      <p class="text-sm text-muted">
+        The NetBox tenants whose nodes belong to {{ name }}. A tenant can be assigned to only one namespace.
+      </p>
+      <ul v-if="tenants.length" class="grid gap-2">
+        <li
+          v-for="t in tenants"
+          :key="t.Slug"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-1 px-3 py-2.5"
+        >
+          <span class="grid">
+            <span class="text-sm font-medium text-heading">{{ t.Name }}</span>
+            <span class="font-mono text-xs text-muted">{{ t.Slug }}</span>
+          </span>
+          <button
+            type="button"
+            class="btn-secondary !px-3 !py-1.5 text-sm"
+            :disabled="busyTenant !== ''"
+            :aria-label="`Remove ${t.Name} as a hardware owner`"
+            @click="setTenant(t, false)"
+          >
+            {{ busyTenant === t.Slug ? 'Removing…' : 'Remove' }}
+          </button>
+        </li>
+      </ul>
+      <p v-else class="text-sm text-body">No hardware owners are assigned.</p>
+      <div class="flex flex-wrap items-end gap-2">
+        <div class="grid min-w-0 flex-1 gap-1">
+          <label for="ns-tenant" class="text-sm font-medium text-heading">Assign a hardware owner</label>
+          <select
+            id="ns-tenant"
+            v-model="pickedTenant"
+            class="ns-field px-3 py-2 text-sm text-heading"
+            :disabled="!assignable.length"
+          >
+            <option value="">
+              {{ allTenantsError || (allTenants.length ? 'Choose a tenant' : 'Loading tenants…') }}
+            </option>
+            <option v-for="t in assignable" :key="t.Slug" :value="t.Slug">{{ t.Name }}</option>
+          </select>
+        </div>
+        <button
+          type="button"
+          class="btn-secondary !px-4 !py-2 text-sm"
+          :disabled="!pickedTenant || busyTenant !== ''"
+          @click="assignPicked"
+        >
+          {{ busyTenant === pickedTenant && pickedTenant ? 'Assigning…' : 'Assign' }}
+        </button>
+      </div>
+    </section>
+
     <section class="grid gap-3" aria-labelledby="ns-delete-h">
       <h2 id="ns-delete-h" class="font-display text-h4 font-semibold text-heading">Delete {{ name }}</h2>
       <template v-if="children.length">
@@ -101,7 +154,7 @@
 import { computed, ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
 import { useToast } from 'primevue/usetoast';
-import { leaf, rpc, type Index } from './model';
+import { leaf, rpc, type Index, type Tenant } from './model';
 
 const props = defineProps<{
   name: string;
@@ -110,8 +163,9 @@ const props = defineProps<{
   info: Record<string, any>;
   features: string[];
   isNrpAdmin: boolean;
+  tenants: Tenant[];
 }>();
-const emit = defineEmits<{ select: [path: string]; deleted: []; saved: [] }>();
+const emit = defineEmits<{ select: [path: string]; deleted: []; saved: []; 'tenants-changed': [] }>();
 const toast = useToast();
 
 const children = computed(() => props.index.children.get(props.path) ?? []);
@@ -146,6 +200,58 @@ const saveCommercial = async () => {
   } finally {
     savingCommercial.value = false;
   }
+};
+
+// Every hardware-owner tenant in NetBox. The portal refuses a tenant already
+// claimed by another group and names that group in the error.
+const allTenants = ref<Tenant[]>([]);
+const allTenantsError = ref('');
+const loadAllTenants = async () => {
+  try {
+    const r = await rpc.request({ method: 'guest.ListTenants', params: {} });
+    allTenants.value = r?.Tenants ?? [];
+  } catch (err: unknown) {
+    allTenantsError.value = 'Could not load tenants';
+    console.error('Could not load tenants', err);
+  }
+};
+loadAllTenants();
+
+const assignable = computed(() => {
+  const have = new Set(props.tenants.map((t) => t.Slug));
+  return allTenants.value.filter((t) => !have.has(t.Slug));
+});
+const pickedTenant = ref('');
+const busyTenant = ref('');
+const setTenant = async (t: Tenant, adding: boolean) => {
+  busyTenant.value = t.Slug;
+  try {
+    const r = await rpc.request({
+      method: 'admin.ModifyNamespaceTenant',
+      params: { Namespace: props.name, TenantSlug: t.Slug, IsAdding: adding },
+    });
+    if (r?.error) throw new Error(r.error.message);
+    toast.add({
+      severity: 'success',
+      summary: adding ? `Assigned ${t.Name}` : `Removed ${t.Name}`,
+      life: 3000,
+    });
+    if (adding) pickedTenant.value = '';
+    emit('tenants-changed');
+  } catch (err: unknown) {
+    toast.add({
+      severity: 'error',
+      summary: adding ? `Could not assign ${t.Name}` : `Could not remove ${t.Name}`,
+      detail: err instanceof Error ? err.message : String(err),
+      life: 8000,
+    });
+  } finally {
+    busyTenant.value = '';
+  }
+};
+const assignPicked = () => {
+  const t = allTenants.value.find((x) => x.Slug === pickedTenant.value);
+  if (t) setTenant(t, true);
 };
 
 const open = ref(false);

@@ -16,6 +16,13 @@ export interface GroupNode {
   IsMember?: boolean;
 }
 
+// A NetBox tenant in the "owners" group: an institution or project that owns
+// hardware in the cluster. Slug is the stable key stored on the Authentik group.
+export interface Tenant {
+  Name: string;
+  Slug: string;
+}
+
 export interface Feature {
   key: 'is_k8s_namespace' | 'is_litellm_org' | 'is_milvus_db';
   label: string;
