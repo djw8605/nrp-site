@@ -82,4 +82,4 @@ Scheduling integration is planned, not deployed. Until it ships, jobs are schedu
 
 The resource hierarchy will be integrated with scheduling add-ons to manage how compute jobs are prioritized and allocated.
 
-To ensure fairness and reward contributions, groups that donate hardware to the cluster will receive an increased resource allowance. This bonus is automatically passed down to all the labs and projects within that group, ensuring your team directly benefits from your contributions on top of the base allocation available to everyone. If your institution is weighing a hardware contribution, [Joining a server](/documentation/admindocs/participating/new-contributor-guide/) covers what is involved.
+To ensure fairness and reward contributions, groups that donate hardware to the cluster will receive an increased resource allowance. This bonus is automatically passed down to all the labs and projects within that group, ensuring your team directly benefits from your contributions on top of the base allocation available to everyone. If your institution is weighing a hardware contribution, [Contribute hardware](/contribute) covers what is involved.

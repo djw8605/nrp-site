@@ -319,7 +319,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { label: 'Networking', link: 'documentation/admindocs/participating/network' },
-                { label: 'Joining the NRP', link: 'documentation/admindocs/participating/new-contributor-guide' },
+                { label: 'Contributing a node', link: 'documentation/admindocs/participating/new-contributor-guide' },
                 {
                   label: 'Participating with InterLink',
                   collapsed: true,

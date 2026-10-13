@@ -453,6 +453,45 @@ in the `title`. Every formatter takes the display zone as an argument, and the c
 boundaries in it too, so "tomorrow" means the reader's tomorrow. The zone abbreviation is always
 rendered, so no reading is ambiguous.
 
+### The contribute page
+
+[`/contribute`](src/pages/contribute.astro) is for **deciding** whether an institution contributes
+hardware. The procedure (what to send, the management address, the email template) stays in the docs
+guide, which is now procedure only, and each page links to the other rather than repeating it, so the
+two cannot drift. Decisions that should survive edits:
+
+- **The stack is the spine.** The hero is `split`, and its art is the mechanism, not a picture of
+  it: the access switch above `ContribLayers`, the same component the docs guide uses (§11). The body
+  is five sections, one per layer from the top down (workloads, Kubernetes, OS and security, access,
+  hardware), in one `surface={1}` wrapper; the `CallToAction` closes on `surface="page"`, so adjacent
+  sections never share a step.
+- **A sticky rail keys each section to its layer.**
+  [`contrib/ContribStackRail.astro`](src/components/contrib/ContribStackRail.astro) is the stack in
+  miniature from `lg`, in a `13rem` column, sticky at `top: 6rem` to clear the header. It is a list of
+  anchor links; one `IntersectionObserver` (a band just above mid-viewport) sets
+  `aria-current="location"`, and without JS it still works as navigation. Below `lg` the rail is hidden
+  and each `<h2>` leads with a [`ContribChip`](src/components/contrib/ContribChip.astro) instead, so
+  every section still keys back to its layer. The chip is an `aria-hidden` slab with no text, inside the
+  heading: it is a legend swatch, not a kicker, and must not grow a text label above the heading.
+- **One switch, one mirror.** The hero's switch is the real control. "What it takes from your site"
+  carries `<ContribAccessSwitch mirror>` as the header band of its own rows (one framed panel, the
+  band on `surface-2`), because those rows are what it filters. It first sat at the end of the access
+  section, under the paragraphs explaining the boundary, and read as a stray widget: nothing tied it to
+  the rows below, which were the only thing on screen it changed. The mirror is buttons with
+  `aria-pressed` that set the same radios, so flipping it does not move the reader. A `<label for>` was
+  not used because clicking a label focuses its input, and that scrolled the reader back up to the
+  hero. The mirror is `hidden` until its script has run. Never add a second real switch: the global
+  rule keys on its two ids. The diagram, the rail's handoff chip, and the SSH extras in those rows all
+  follow the one switch.
+- **Readout rows, not a feature grid.** What researchers get and what the site gives are hairline
+  `<dl>` rows (a `12rem` label track, stacking below `md`), the `/ai-hubs` and `/contact` shape. Scale
+  figures come from `clusterStats` with the `<dt>`-under-the-figure shape. A four-up "why contribute"
+  card grid is the thing this page replaced.
+- **Free and NSF-funded is the closing argument**, in the `CallToAction`, not the opener. Both
+  mailto actions carry a prefilled subject, as on `/ai-hubs`, because the address is the cluster's
+  general support queue. The page states no exit terms, turnaround times, or named contributors,
+  because none exist in the repository; if they are supplied, they belong in the closing section.
+
 ### `.logo-plate`
 
 The **one sanctioned exception** to hard rule 1. Third-party vendor logos ship as dark artwork on
@@ -805,30 +844,73 @@ carries its creator's mark, its printed score, and its rank.
 
 ### The contributor layer stack
 
-[`docs/ContribLayers.astro`](src/components/docs/ContribLayers.astro) sits in the Responsibilities
-section of the new contributor guide, directly under "the NRP owns everything from the firmware up",
-and draws that sentence: a node's layers as 3D slabs, bracketed by who answers for each. Researchers
-build on workloads, the NRP operates Kubernetes, the OS, and IPMI/firmware, and campuses own and host
-the hardware.
+The contributor components live in [`src/components/contrib/`](src/components/contrib/), not
+`docs/`, because they serve both route families. [`contrib/ContribLayers.astro`](src/components/contrib/ContribLayers.astro)
+is the figure under "How we reach the node" in the docs contributor guide and the hero art on
+`/contribute` (§6), from one file. It draws a node's layers as 3D slabs, bracketed by who answers for
+each: researchers build on workloads, the NRP operates Kubernetes, the OS, and IPMI/firmware, and the
+contributing site hosts the hardware.
 
-- **HTML and CSS, not SVG.** The layer names are real text, so they reflow at phone width and read in
-  order to a screen reader. The DOM is grouped by party (label, then its layers) under
-  `display: contents`, and the grid places each piece.
-- **One colour per party.** The NRP's slabs fill with `accent-high` and its label is the large one,
-  because that bracket is the point of the figure. The researcher layer is an outlined gray slab.
-  Campus hardware is Starlight's orange, used here as a category and not as a caution.
-- **A switch moves the boundary.** A site gives the NRP either IPMI or root SSH with sudo, and the
-  segmented control above the stack (real radios, visually restyled) shows what each choice costs.
-  Under SSH the IPMI · Firmware · BIOS slab turns campus orange (`orange-low` fill, `orange-high`
-  text, because no single token gives dark text on mid orange in both modes), both brackets move one
-  layer, and the captions change. As in the port selector, `.cl:has(#cl-access-ssh:checked)` does it
-  with no script. Without `:has()` the switch is hidden and the default IPMI state stands alone.
+- **HTML and CSS, not SVG.** The layer names are real text, so they reflow at phone width, take the
+  host page's fonts, and read in order to a screen reader. The DOM is grouped by party (label, then
+  its layers) under `display: contents`, and the grid places each piece. The hardware row is a slab
+  with its parts named (Servers · Rack · Power · Network path), the same shape as every layer above it.
+- **One colour per party.** The NRP's slabs fill with the link teal and set page-colour ink (white on
+  `teal-700` ≥6.13:1 in light, near-black on `teal-300` 10.96:1 in dark). Its bracket label is the
+  large one, at `2xl`, because that bracket is the point of the figure, but a step under the host's
+  h2 so it never competes with the page's own structure. The researcher layer is an outlined slab,
+  because it is the one layer nobody racks or patches. **Site hardware is slate**: `text-muted` as a
+  fill, page-colour ink (6.4:1 light, 8.3:1 dark). It shipped first as Starlight's orange, which is
+  the caution hue in asides, and whose SSH-state `orange-low` read as a disabled control in dark mode
+  rather than "yours now". Bracket labels take `text-wrap: balance`, or "Researchers build on" strands
+  "on" on a line of its own.
+- **One switch per page, and it is not part of the figure.**
+  [`contrib/ContribAccessSwitch.astro`](src/components/contrib/ContribAccessSwitch.astro) is its own
+  component, placed before the figure (directly above it in the docs, above it in the hero's art column
+  on `/contribute`). It is a segmented control over real radios, `#contrib-access-ipmi` and
+  `#contrib-access-ssh`, so arrow keys, focus, and announced state come from the browser; the pressed
+  segment takes the NRP slab's own fill, so it reads as the same thing as the layers it reassigns. Its
+  focus ring sits outside the segment, because an inset ring on the checked fill measured 1.33:1
+  (light) and 1.23:1 (dark). Under root SSH the IPMI · Firmware · BIOS slab takes the site's slate,
+  both brackets move one layer, and the captions change. Nothing else moves: the stack is a fixed
+  mask and only ownership changes.
+- **The switch keys on `:root`, not on the figure.** One global rule,
+  `:root:has(#contrib-access-…:checked) [data-contrib-access='…']`, hides the other mode's content
+  anywhere on the page: duty rows in `ContribResponsibilities`, `ContribAccessOnly` prose blocks in
+  MDX, the SSH extras in `/contribute`'s readout rows. Set once, the whole page answers for that
+  choice, instead of every section hedging "with IPMI… without IPMI…". The rule keys on two fixed
+  ids, which is why there is one real switch per page (a second face is the `mirror`, §6). Without
+  `:has()` the switch is hidden and every variant shows, each led by a `ContribAccessTag` ("With
+  IPMI", "With root SSH") naming its mode, so the page reads correctly, only longer; the figure draws
+  its IPMI state.
+- **The handoff slab says who owns it.** It stays inside the NRP group in the DOM, so it carries a
+  visually hidden suffix (" — run by the NRP" / " — run by your site") that flips with the switch.
+  Without it a screen reader announced the NRP as running a layer the picture had just handed to the
+  site. The bracket captions are `aria-live="polite"`. The handoff slab fades between owners
+  (`prefers-reduced-motion` opts out); brackets jump, because grid rows cannot be interpolated.
 - **The faces mix with literal `white` and `black`.** That is shading, not palette: light falls from
   above in both themes, so a token that flips with the mode would light the slabs from below in one
   of them.
-- **Hosted services are not a layer.** JupyterHub, Coder and the LLM endpoint are listed under "What
-  your researchers get" just above the figure. An earlier draft put them in the top layer under a
-  "community builds" bracket, which told a contributor they would have to build them.
+- **Hosted services are not a layer.** JupyterHub, Coder and the LLM endpoint are rows in
+  `/contribute`'s workloads section, "Your researchers get the whole pool". An earlier draft put them
+  in the top layer under a "community builds" bracket, which told a contributor they would have to
+  build them.
+- **The duties matrix names its own bands.** `ContribResponsibilities` (docs only) lets each party
+  title its second band ("Helps if you can", "Also included") as a heading at the size of the terms
+  beneath it, behind a divider; the column title carries the first band. It shipped with small
+  uppercase "REQUIRED / SUGGESTED" labels over larger item names, which is the kicker shape §6 bans,
+  and "Suggested" made the NRP's own cluster join read as optional.
+
+**Pattern: one component on both systems.** Docs routes load only `--sl-*` and marketing routes only
+`--nrp-*`, so a component that renders on both writes each colour as `var(--nrp-…, var(--sl-…))` and
+whichever system the page loaded answers — `var(--nrp-link, var(--sl-color-accent-high))`,
+`var(--nrp-text-muted, var(--sl-color-gray-3))`, `var(--nrp-surface-page, var(--sl-color-black))`.
+The two halves of each pair are chosen to be the same value per mode, so contrast is measured once;
+type sizes take `var(--sl-text-*, <rem>)` the same way. The switch, tag, layer figure, and chip all do
+this. A component that lives on one side only does not pair: `ContribResponsibilities` is docs-only and
+uses `--sl-*` directly (`accent-high` is the only Starlight accent that clears 4.5:1 in both modes;
+`gray-7` exists in light mode only, so never reach for it), and the `/contribute` rail uses bare
+`--nrp-*`.
 
 ---
 

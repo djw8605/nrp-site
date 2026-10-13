@@ -1,0 +1,420 @@
+---
+/**
+ * The layer stack of a contributed node, bracketed by who answers for each
+ * layer: researchers build on top, the NRP operates the middle, the
+ * contributing site owns the hardware at the bottom. It is the hero art on
+ * /contribute and the figure in the docs contributor guide, from this one file.
+ *
+ * Drawn in HTML and CSS, not SVG, so the layer names are real text: they reflow
+ * on a phone, take the host page's fonts, and read in order to a screen reader.
+ * The DOM is grouped by party (label first, then its layers) and the grid places
+ * each piece, so the reading order is "NRP operates, remotely, from IPMI up:
+ * Kubernetes, OS…" rather than four layer names and then three orphan labels.
+ *
+ * The page's ContribAccessSwitch decides one layer. Under root SSH the
+ * IPMI · Firmware · BIOS slab passes to the site: it takes the site's colour,
+ * both brackets move one layer, and the captions change. Nothing else moves —
+ * the stack is a fixed mask and only ownership changes. That slab stays inside
+ * the NRP group in the DOM, so it carries a visually hidden owner suffix that
+ * flips with the switch; without it a screen reader announced the NRP as
+ * running a layer the picture had just handed to the site. With no switch on
+ * the page, or no `:has()`, the IPMI state stands on its own.
+ *
+ * Tokens: docs routes load only `--sl-*`, marketing routes only `--nrp-*`
+ * (DESIGN.md §11), so every colour is `var(--nrp-…, var(--sl-…))` and the two
+ * halves of each pair are the same value per mode.
+ *   - NRP slabs fill with the link teal and set text in the page colour: white
+ *     on teal-700/800 in light mode (≥6.13:1), near-black on teal-300 in dark
+ *     (10.96:1).
+ *   - Site hardware is slate: the muted text colour as a fill, page-colour ink
+ *     (6.4:1 light, 8.3:1 dark). It used to be Starlight's orange, which is
+ *     the caution hue in asides, and whose SSH-state "orange-low" read as a
+ *     disabled control in dark mode rather than "yours now".
+ *   - The researcher layer is a quiet outlined slab, because it is the one
+ *     layer nobody racks or patches.
+ * The top and side faces mix the front colour with literal white and black.
+ * That is shading, not a palette choice: light falls from above in both
+ * themes, so the mix must not follow the mode the way a token would.
+ */
+
+interface Layer {
+  /** Read as one name; rendered with visual separators between the parts. */
+  parts: string[];
+  detail?: string;
+  /** The one layer whose owner depends on the access the site grants. */
+  handoff?: boolean;
+}
+
+const nrpLayers: Layer[] = [
+  { parts: ['Kubernetes'], detail: 'one national cluster' },
+  { parts: ['OS', 'Security', 'Monitoring'] },
+  { parts: ['IPMI', 'Firmware', 'BIOS'], handoff: true },
+];
+
+const researchLayer: Layer = { parts: ['Workloads'], detail: 'notebooks · training · inference' };
+const siteLayer: Layer = { parts: ['Servers', 'Rack', 'Power', 'Network path'] };
+---
+
+<figure class="cl not-content" aria-label="Who runs each layer of a contributed node">
+  <div class="cl-grid">
+    <div class="cl-party" data-party="research">
+      <p class="cl-brace"><span class="cl-who">Researchers build on</span></p>
+      <div class="cl-slab" style="grid-row: 1">
+        <span class="cl-name">{researchLayer.parts[0]}</span>
+        <span class="cl-detail">{researchLayer.detail}</span>
+      </div>
+    </div>
+
+    <div class="cl-party" data-party="nrp">
+      <p class="cl-brace" aria-live="polite">
+        <span class="cl-who">NRP operates</span>
+        <span class="cl-how cl-how--ipmi">remotely, from IPMI up</span>
+        <span class="cl-how cl-how--ssh">remotely, from the OS up</span>
+      </p>
+      {
+        nrpLayers.map((layer, i) => (
+          <div class:list={['cl-slab', layer.handoff && 'cl-slab--handoff']} style={`grid-row: ${i + 2}`}>
+            <span class="cl-name">
+              {layer.parts.map((part, j) => (
+                <>
+                  {j > 0 && (
+                    <>
+                      <span class="cl-sep" aria-hidden="true">
+                        {' · '}
+                      </span>
+                      <span class="cl-sr">, </span>
+                    </>
+                  )}
+                  {part}
+                </>
+              ))}
+              {layer.handoff && (
+                <>
+                  <span class="cl-sr cl-owner--ipmi"> — run by the NRP</span>
+                  <span class="cl-sr cl-owner--ssh"> — run by your site</span>
+                </>
+              )}
+            </span>
+            {layer.detail && <span class="cl-detail">{layer.detail}</span>}
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="cl-party" data-party="site">
+      <p class="cl-brace" aria-live="polite">
+        <span class="cl-who">Your site hosts</span>
+        <span class="cl-how cl-how--ssh">plus firmware, BIOS, and the OS install</span>
+      </p>
+      <div class="cl-slab" style="grid-row: 5">
+        <span class="cl-name">
+          {
+            siteLayer.parts.map((part, j) => (
+              <>
+                {j > 0 && (
+                  <>
+                    <span class="cl-sep" aria-hidden="true">
+                      {' · '}
+                    </span>
+                    <span class="cl-sr">, </span>
+                  </>
+                )}
+                {part}
+              </>
+            ))
+          }
+        </span>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .cl {
+    --cl-nrp: var(--nrp-link, var(--sl-color-accent-high));
+    --cl-site: var(--nrp-text-muted, var(--sl-color-gray-3));
+    --cl-on-fill: var(--nrp-surface-page, var(--sl-color-black));
+    --cl-research-fill: var(--nrp-surface-2, var(--sl-color-gray-6));
+    --cl-research-side: var(--nrp-surface-4, var(--sl-color-gray-5));
+    --cl-research-edge: var(--nrp-text-muted, var(--sl-color-gray-4));
+    --cl-heading: var(--nrp-text-heading, var(--sl-color-white));
+    --cl-body: var(--nrp-text-body, var(--sl-color-gray-2));
+    --cl-muted: var(--nrp-text-muted, var(--sl-color-gray-3));
+    --cl-font-display: var(--nrp-font-display, 'Space Grotesk Variable', var(--sl-font));
+
+    /* Queried by the narrow-panel rules at the end of this block. */
+    container-type: inline-size;
+    margin: 0;
+  }
+
+  .cl-grid {
+    /* Depth of the 3D faces: the top rises --dy and leans right --dx. The 2:1
+       ratio is what the skew angles below are computed from — change both
+       lengths together or neither. Set here, not on .cl, because the narrow
+       rules below re-set them and a container cannot query itself. */
+    --dy: 0.75rem;
+    --dx: 1.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 13rem);
+    /* Researcher layer, three NRP layers, hardware. */
+    grid-template-rows: repeat(5, auto);
+    column-gap: 1.75rem;
+    /* Clears the next slab's top face plus a visible gap. */
+    row-gap: 0.5rem;
+  }
+
+  /* Each party's label and layers are placed straight into the parent grid. */
+  .cl-party {
+    display: contents;
+  }
+
+  .cl-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---- Slabs ---- */
+
+  .cl-slab {
+    --top: color-mix(in oklab, var(--front) 72%, white);
+    --side: color-mix(in oklab, var(--front) 68%, black);
+    position: relative;
+    grid-column: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    column-gap: 0.5rem;
+    row-gap: 0.125rem;
+    min-height: 3.25rem;
+    margin: var(--dy) var(--dx) 0 0;
+    padding: 0.625rem 1rem;
+    background: var(--front);
+    color: var(--cl-ink);
+  }
+
+  /* Top face: a parallelogram on the slab's top edge, its far edge pushed
+     right by --dx. atan(dx / dy) = atan(2) = 63.435deg. */
+  .cl-slab::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: var(--dy);
+    background: var(--top);
+    transform-origin: bottom left;
+    transform: skewX(-63.435deg);
+  }
+
+  /* Side face: a parallelogram on the right edge, its far edge lifted by --dy.
+     atan(dy / dx) = atan(0.5) = 26.565deg. */
+  .cl-slab::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: var(--dx);
+    background: var(--side);
+    transform-origin: top left;
+    transform: skewY(-26.565deg);
+  }
+
+  .cl-name {
+    font-size: var(--sl-text-sm, 0.875rem);
+    font-weight: 700;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .cl-detail {
+    font-size: var(--sl-text-sm, 0.875rem);
+    line-height: 1.3;
+  }
+
+  [data-party='nrp'] .cl-slab {
+    --front: var(--cl-nrp);
+    --cl-ink: var(--cl-on-fill);
+  }
+
+  [data-party='site'] .cl-slab {
+    --front: var(--cl-site);
+    --cl-ink: var(--cl-on-fill);
+  }
+
+  [data-party='research'] .cl-slab {
+    --front: var(--cl-research-fill);
+    --cl-ink: var(--cl-heading);
+    /* An outlined slab, not a filled one: the faces draw their own edges in
+       the same colour, so the three read as one solid. The edge clears 3:1
+       against the page in both modes. */
+    --top: var(--cl-research-fill);
+    --side: var(--cl-research-side);
+    box-shadow: inset 0 0 0 1px var(--cl-research-edge);
+  }
+
+  [data-party='research'] .cl-slab::before {
+    border: 1px solid var(--cl-research-edge);
+    border-bottom: none;
+  }
+
+  [data-party='research'] .cl-slab::after {
+    border: 1px solid var(--cl-research-edge);
+    border-left: none;
+  }
+
+  /* ---- Braces ---- */
+
+  .cl-brace {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    /* Room for the bracket drawn in ::before. */
+    position: relative;
+    margin: 0;
+    /* Spans the slab's top face too, which sits in the row's top margin. */
+    padding-inline-start: 1.25rem;
+    color: var(--cl-label);
+    /* Starlight's prose wraps anywhere; a label should break between words. */
+    overflow-wrap: normal;
+  }
+
+  /* An open-left bracket: top tick, spine, bottom tick. */
+  .cl-brace::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.125rem 0;
+    inset-inline-start: 0;
+    width: 0.5rem;
+    border: 2px solid var(--cl-rule);
+    border-inline-start: none;
+  }
+
+  [data-party='research'] .cl-brace {
+    grid-row: 1;
+    --cl-label: var(--cl-body);
+    --cl-rule: var(--cl-research-edge);
+  }
+
+  [data-party='nrp'] .cl-brace {
+    grid-row: 2 / 5;
+    --cl-label: var(--cl-nrp);
+    --cl-rule: var(--cl-nrp);
+  }
+
+  [data-party='site'] .cl-brace {
+    grid-row: 5;
+    --cl-label: var(--cl-heading);
+    --cl-rule: var(--cl-site);
+  }
+
+  .cl-who {
+    font-family: var(--cl-font-display);
+    font-size: var(--sl-text-base, 1rem);
+    font-weight: 700;
+    line-height: 1.15;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    /* "Researchers build on" otherwise strands "on" on a line of its own. */
+    text-wrap: balance;
+  }
+
+  /* The NRP's bracket is the point of the figure, so its label is the loud
+     one — but a step under the host's h2, so it never competes with the page's
+     own structure. */
+  [data-party='nrp'] .cl-who {
+    font-size: var(--sl-text-2xl, 1.5rem);
+    line-height: 1;
+  }
+
+  .cl-how {
+    font-size: var(--sl-text-sm, 0.875rem);
+    line-height: 1.35;
+    color: var(--cl-muted);
+  }
+
+  /* ---- Root SSH state ---- */
+
+  .cl-how--ssh,
+  .cl-owner--ssh {
+    display: none;
+  }
+
+  @supports selector(:has(*)) {
+    :global(:root:has(#contrib-access-ssh:checked)) .cl-how--ipmi,
+    :global(:root:has(#contrib-access-ssh:checked)) .cl-owner--ipmi {
+      display: none;
+    }
+
+    :global(:root:has(#contrib-access-ssh:checked)) .cl-how--ssh,
+    :global(:root:has(#contrib-access-ssh:checked)) .cl-owner--ssh {
+      display: inline;
+    }
+
+    :global(:root:has(#contrib-access-ssh:checked)) [data-party='nrp'] .cl-brace {
+      grid-row: 2 / 4;
+    }
+
+    :global(:root:has(#contrib-access-ssh:checked)) [data-party='site'] .cl-brace {
+      grid-row: 4 / 6;
+    }
+
+    :global(:root:has(#contrib-access-ssh:checked)) .cl-slab--handoff {
+      --front: var(--cl-site);
+    }
+  }
+
+  /* The handed-off slab fades between owners, so the eye lands on the one
+     layer that changed. Brackets jump: grid rows cannot be interpolated. */
+  @media (prefers-reduced-motion: no-preference) {
+    .cl-slab--handoff,
+    .cl-slab--handoff::before,
+    .cl-slab--handoff::after {
+      transition: background-color 0.2s ease-out;
+    }
+  }
+
+  /* Narrow panels — a phone, the content column between Starlight's sidebar
+     breakpoints, or the hero's art column — shallow the faces and step the
+     labels down so the slabs keep enough width for their text. */
+  @container (max-width: 30rem) {
+    .cl-grid {
+      --dy: 0.5rem;
+      --dx: 1rem;
+      grid-template-columns: minmax(0, 1fr) 7.25rem;
+      column-gap: 1rem;
+    }
+
+    .cl-slab {
+      padding: 0.5rem 0.75rem;
+    }
+
+    .cl-name,
+    .cl-detail {
+      font-size: var(--sl-text-xs, 0.8125rem);
+    }
+
+    .cl-brace {
+      padding-inline-start: 0.875rem;
+    }
+
+    .cl-who {
+      font-size: var(--sl-text-sm, 0.875rem);
+    }
+
+    [data-party='nrp'] .cl-who {
+      font-size: var(--sl-text-lg, 1.125rem);
+    }
+
+    .cl-how {
+      font-size: var(--sl-text-xs, 0.8125rem);
+    }
+  }
+</style>

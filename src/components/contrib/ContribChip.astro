@@ -1,0 +1,80 @@
+---
+/**
+ * One layer of ContribLayers in miniature: a small slab in its owner's colour,
+ * with the same lit top face. /contribute uses it in the sticky layer rail and
+ * in front of each section heading below `lg`, where the rail is hidden, so
+ * every section still keys back to the layer it explains.
+ *
+ * The handoff chip follows the page's ContribAccessSwitch like the full-size
+ * slab does: NRP teal under IPMI, the site's slate under root SSH.
+ *
+ * Decorative: the text beside it carries the meaning, so it is aria-hidden.
+ */
+interface Props {
+  owner: 'research' | 'nrp' | 'site';
+  handoff?: boolean;
+  class?: string;
+}
+
+const { owner, handoff = false, class: className } = Astro.props;
+---
+
+<span class:list={['cc', className]} data-owner={owner} data-handoff={handoff ? '' : undefined} aria-hidden="true"
+></span>
+
+<style>
+  .cc {
+    --front: var(--nrp-link, var(--sl-color-accent-high));
+    --top: color-mix(in oklab, var(--front) 72%, white);
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 1.75rem;
+    height: 0.625rem;
+    /* Room for the top face, which rises out of the box. */
+    margin-block-start: 0.25rem;
+    /* The skewed top face overhangs the box by ~0.5rem to the right, so the
+       gap to the heading text has to clear that first. */
+    margin-inline-end: 1rem;
+    background: var(--front);
+  }
+
+  .cc::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: 0.25rem;
+    background: var(--top);
+    transform-origin: bottom left;
+    transform: skewX(-63.435deg);
+  }
+
+  .cc[data-owner='site'] {
+    --front: var(--nrp-text-muted, var(--sl-color-gray-3));
+  }
+
+  .cc[data-owner='research'] {
+    --front: var(--nrp-surface-2, var(--sl-color-gray-6));
+    --top: var(--nrp-surface-2, var(--sl-color-gray-6));
+    box-shadow: inset 0 0 0 1px var(--nrp-text-muted, var(--sl-color-gray-4));
+  }
+
+  .cc[data-owner='research']::before {
+    border: 1px solid var(--nrp-text-muted, var(--sl-color-gray-4));
+    border-bottom: none;
+  }
+
+  @supports selector(:has(*)) {
+    :global(:root:has(#contrib-access-ssh:checked)) .cc[data-handoff] {
+      --front: var(--nrp-text-muted, var(--sl-color-gray-3));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cc[data-handoff],
+    .cc[data-handoff]::before {
+      transition: background-color 0.2s ease-out;
+    }
+  }
+</style>

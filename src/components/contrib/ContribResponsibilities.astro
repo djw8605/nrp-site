@@ -11,19 +11,37 @@
  *     is ~3.5:1 — fine for a rule, not for a label.
  *   - `--sl-color-gray-7` is defined only in light mode. Never reach for it.
  *
- * The two columns align their Required and Suggested bands with `subgrid`, so
- * the reader can scan across. Where subgrid is unsupported the declaration is
- * dropped and each column simply stacks on its own — no broken layout.
+ * A duty with `access` shows only when the page's ContribAccessSwitch is set
+ * to that mode, and carries a ContribAccessTag saying so. The switch is what
+ * lets the matrix say one thing per row instead of "with IPMI, also…".
+ *
+ * Each party names its own two bands, and an empty name drops that band's
+ * heading. The column title carries the first band ("Your site provides",
+ * "The NRP runs"), so that band goes unnamed; the second gets a heading of its
+ * own ("Helps if you can", "Also included"). Calling the NRP's cluster join
+ * "Suggested" made core NRP work read as optional, and small uppercase
+ * "REQUIRED / SUGGESTED" labels over larger item names were the kicker shape
+ * DESIGN.md section 6 bans.
+ *
+ * The two columns align their bands with `subgrid`, so the reader can scan
+ * across. Where subgrid is unsupported the declaration is dropped and each
+ * column simply stacks on its own — no broken layout.
  */
+import ContribAccessTag from './ContribAccessTag.astro';
+
 interface Duty {
   /** The duty itself. Set in heading colour, one per line. */
   term: string;
   /** Optional elaboration, set below the term. */
   detail?: string;
+  /** Show only under this access mode. */
+  access?: 'ipmi' | 'ssh';
 }
 
 interface Party {
   title: string;
+  /** Band headings, in order; '' omits one. Default: Required, Suggested. */
+  labels?: [string, string];
   required?: Duty[];
   suggested?: Duty[];
 }
@@ -41,11 +59,13 @@ const columns = [
   { party: nrp, accent: true },
 ];
 
-const groupsOf = (party: Party) =>
-  [
-    { kind: 'required', label: 'Required', items: party.required ?? [] },
-    { kind: 'suggested', label: 'Suggested', items: party.suggested ?? [] },
+const groupsOf = (party: Party) => {
+  const [first, second] = party.labels ?? ['Required', 'Suggested'];
+  return [
+    { kind: 'required', label: first, items: party.required ?? [] },
+    { kind: 'suggested', label: second, items: party.suggested ?? [] },
   ].filter((group) => group.items.length > 0);
+};
 ---
 
 <div class="cr not-content">
@@ -56,11 +76,14 @@ const groupsOf = (party: Party) =>
           <h3 class="cr-title">{party.title}</h3>
           {groupsOf(party).map((group) => (
             <div class="cr-group" data-kind={group.kind}>
-              <p class="cr-label">{group.label}</p>
+              {group.label && <h4 class="cr-label">{group.label}</h4>}
               <ul class="cr-list">
                 {group.items.map((duty) => (
-                  <li class="cr-item">
-                    <span class="cr-term">{duty.term}</span>
+                  <li class="cr-item" data-contrib-access={duty.access}>
+                    <span class="cr-term">
+                      {duty.access && <ContribAccessTag mode={duty.access} />}
+                      {duty.term}
+                    </span>
                     {duty.detail && <span class="cr-detail">{duty.detail}</span>}
                   </li>
                 ))}
@@ -125,7 +148,7 @@ const groupsOf = (party: Party) =>
 
   .cr-title {
     margin: 0;
-    font-size: var(--sl-text-base);
+    font-size: var(--sl-text-lg);
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.01em;
@@ -138,25 +161,19 @@ const groupsOf = (party: Party) =>
     border-block-end-color: var(--sl-color-accent);
   }
 
+  /* The second band's heading: a divider and a heading at the size of the
+     terms beneath it, so it reads as the start of a new group rather than a
+     label hung over one. gray-2, not the quieter gray-3: on the accent
+     column's gray-6 fill gray-3 measures 4.49:1 in dark mode. */
   .cr-label {
-    margin: 0 0 0.6rem;
-    font-size: var(--sl-text-2xs);
+    margin: 0 0 0.875rem;
+    padding-block-start: 1.125rem;
+    border-block-start: 1px solid var(--sl-color-gray-5);
+    font-family: inherit;
+    font-size: var(--sl-text-base);
     font-weight: 600;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-  }
-
-  .cr-group[data-kind='required'] .cr-label {
-    color: var(--sl-color-accent-high);
-  }
-
-  /* gray-3 would read as the quieter choice here, but on the accent column's
-     gray-6 fill it measures 4.49:1 in dark mode — under the 4.5 floor for text
-     this size. gray-2 clears it in both modes; uppercase and letter-spacing
-     still keep the label subordinate to the terms. The hollow marker below
-     stays on gray-3, which only owes 3:1 as a non-text indicator. */
-  .cr-group[data-kind='suggested'] .cr-label {
+    line-height: 1.3;
+    letter-spacing: 0;
     color: var(--sl-color-gray-2);
   }
 
@@ -180,8 +197,8 @@ const groupsOf = (party: Party) =>
     content: '';
     position: absolute;
     inset-inline-start: 0;
-    /* Centres on the term's first line: (1.4em − 7px) / 2 at 15px. */
-    top: 0.47em;
+    /* Centres on the term's first line: (1.4em − 7px) / 2 at 16px. */
+    top: 0.48em;
     box-sizing: border-box;
     width: 0.4375rem;
     height: 0.4375rem;
@@ -197,7 +214,7 @@ const groupsOf = (party: Party) =>
 
   .cr-term {
     display: block;
-    font-size: 0.9375rem;
+    font-size: var(--sl-text-base);
     font-weight: 600;
     line-height: 1.4;
     color: var(--sl-color-white);

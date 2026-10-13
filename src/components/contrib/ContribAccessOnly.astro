@@ -1,0 +1,28 @@
+---
+/**
+ * Prose that only applies to one access mode, for MDX: shown when the page's
+ * ContribAccessSwitch is set to `mode`, hidden otherwise, tagged either way.
+ *
+ * One paragraph per block. Prettier reflows a long child onto its own lines,
+ * and MDX then wraps it in a <p>; the wrapper is a <div> so that <p> is legal,
+ * and the paragraph is set inline so the tag still leads its first line.
+ */
+import ContribAccessTag from './ContribAccessTag.astro';
+
+interface Props {
+  mode: 'ipmi' | 'ssh';
+}
+
+const { mode } = Astro.props;
+---
+
+<div class="cao" data-contrib-access={mode}>
+  <ContribAccessTag mode={mode} />
+  <slot />
+</div>
+
+<style>
+  .cao > :global(p) {
+    display: inline;
+  }
+</style>

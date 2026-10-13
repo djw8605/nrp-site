@@ -1,0 +1,118 @@
+---
+/**
+ * The layer stack again, small and sticky, beside the sections of /contribute.
+ * Each section explains one layer of a contributed node, top to bottom, and the
+ * rail keeps that mapping in view: it links to each section and marks the one
+ * being read. The handoff chip follows the access switch in the hero, so
+ * flipping it there re-colours the rail too — the page is a fixed mask, and
+ * only ownership changes.
+ *
+ * The current-section mark is this component's only script. Without it the
+ * rail is still a working list of anchor links.
+ */
+import ContribChip from './ContribChip.astro';
+
+interface Item {
+  /** id of the section this entry links to. */
+  id: string;
+  label: string;
+  owner: 'research' | 'nrp' | 'site';
+  handoff?: boolean;
+}
+
+interface Props {
+  items: Item[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="csr" aria-label="Layers of a contributed node">
+  <ol class="csr-list">
+    {
+      items.map((item) => (
+        <li>
+          <a class="csr-link" href={`#${item.id}`} data-target={item.id}>
+            <ContribChip owner={item.owner} handoff={item.handoff} />
+            <span class="csr-label">{item.label}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.csr-link')];
+  const sections = links
+    .map((link) => document.getElementById(link.dataset.target ?? ''))
+    .filter((el): el is HTMLElement => el !== null);
+
+  const mark = (id: string) => {
+    for (const link of links) {
+      if (link.dataset.target === id) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+  };
+
+  // A section counts as current while it crosses a band just above the middle
+  // of the viewport, so the mark moves when a heading is comfortably in view
+  // rather than the moment it peeks in at the bottom.
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) mark(entry.target.id);
+      }
+    },
+    { rootMargin: '-35% 0px -60% 0px' }
+  );
+
+  for (const section of sections) observer.observe(section);
+</script>
+
+<style>
+  .csr {
+    position: sticky;
+    /* Clears the sticky site header, matching WidgetWrapper's scroll-mt. */
+    top: 6rem;
+  }
+
+  .csr-list {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .csr-link {
+    display: flex;
+    align-items: center;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--nrp-text-muted);
+    text-decoration: none;
+  }
+
+  .csr-link:hover {
+    color: var(--nrp-text-heading);
+    background: var(--nrp-surface-2);
+  }
+
+  .csr-link[aria-current] {
+    color: var(--nrp-text-heading);
+    background: var(--nrp-surface-3);
+  }
+
+  .csr-link:focus-visible {
+    outline: 2px solid var(--nrp-ring);
+    outline-offset: 2px;
+  }
+
+  .csr-label {
+    min-width: 0;
+  }
+</style>

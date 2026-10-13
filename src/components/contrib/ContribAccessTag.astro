@@ -1,0 +1,15 @@
+---
+/**
+ * Names the access mode a piece of text belongs to: "With IPMI" or "With root
+ * SSH". Styled by ContribAccessSwitch, which owns the mode. With the switch
+ * working, the tag tells the reader this row is here because of their choice;
+ * without `:has()`, when both variants show, it is what tells them apart.
+ */
+interface Props {
+  mode: 'ipmi' | 'ssh';
+}
+
+const { mode } = Astro.props;
+---
+
+<span class="contrib-access-tag">{mode === 'ssh' ? 'With root SSH' : 'With IPMI'}</span>

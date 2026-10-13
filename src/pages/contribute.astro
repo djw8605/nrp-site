@@ -1,0 +1,305 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+import Hero from '~/components/widgets/Hero.astro';
+import CallToAction from '~/components/widgets/CallToAction.astro';
+import WidgetWrapper from '~/components/ui/WidgetWrapper.astro';
+import ContribAccessSwitch from '~/components/contrib/ContribAccessSwitch.astro';
+import ContribAccessTag from '~/components/contrib/ContribAccessTag.astro';
+import ContribChip from '~/components/contrib/ContribChip.astro';
+import ContribLayers from '~/components/contrib/ContribLayers.astro';
+import ContribStackRail from '~/components/contrib/ContribStackRail.astro';
+
+// One source for the scale figures, shared with the homepage hero, /about, and
+// /ai-hubs. Verify against Grafana before changing them there.
+import { clusterStats } from '~/data/cluster-stats';
+
+const metadata = {
+  title: 'Contribute hardware',
+  description:
+    'Contribute servers to the National Research Platform and keep first claim on them. The NRP runs them from the OS up; your researchers get the whole pool. Free, and funded by the NSF.',
+};
+
+// The page's structure -- the layer stack as its spine, the sticky rail, one
+// access switch and its mirror -- is written up in DESIGN.md section 6, "The
+// contribute page". Read it before reshaping anything here.
+//
+// SCOPE, and this is a constraint: this page is for deciding. The procedure --
+// what to send, the management address, DNS defaults, the email template --
+// lives in the docs guide (DOCS_GUIDE below) and is linked, never repeated, so
+// the two cannot drift. What this page must not invent: exit or decommissioning
+// terms, turnaround times, named contributors or quotes. None exist in the
+// repository; if they are supplied, they belong in the closing section.
+
+const SUPPORT_EMAIL = 'support@nationalresearchplatform.org';
+
+// Prefilled subject, as on /ai-hubs: this address is the cluster's general
+// support queue, and a contribution conversation arriving unlabelled reads like
+// a broken pod.
+const CONTRIBUTE_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Contributing hardware to the NRP')}`;
+
+const DOCS_GUIDE = '/documentation/admindocs/participating/new-contributor-guide/';
+const NETWORK_DOCS = '/documentation/admindocs/participating/network/';
+
+// The rail's entries. Each id is a section below, and each owner matches the
+// chip in front of that section's heading.
+const layers = [
+  { id: 'workloads', label: 'Workloads', owner: 'research' },
+  { id: 'kubernetes', label: 'Kubernetes', owner: 'nrp' },
+  { id: 'operations', label: 'OS · Security', owner: 'nrp' },
+  { id: 'access', label: 'IPMI · Firmware', owner: 'nrp', handoff: true },
+  { id: 'hardware', label: 'Servers · Network', owner: 'site' },
+] as const;
+
+// Four rows, not the six the docs guide used to carry: training and support
+// moved to the closing section, and notebooks and IDEs share a row with direct
+// cluster access because they are the two halves of one promise -- no
+// Kubernetes required, but Kubernetes available.
+const researchGets = [
+  {
+    term: 'Notebooks, IDEs, or kubectl',
+    detail:
+      'Hosted JupyterHub and Coder for people who will never write a Kubernetes manifest, and direct access to the Nautilus API for those who will.',
+  },
+  { term: 'Storage', detail: 'Petabyte-scale S3 and Ceph, shared across the cluster.' },
+  {
+    term: 'Hosted models',
+    detail: 'An OpenAI-compatible endpoint serving open-weight LLMs, with per-user API keys.',
+  },
+  {
+    term: 'Specialized hardware',
+    detail: 'GPUs, FPGAs, and other accelerators at sites well beyond your own.',
+  },
+];
+
+// What it takes from the site, in four chunks rather than seven rows. `ssh` is
+// the extra a site takes on when it gives root SSH instead of IPMI; it shows
+// only when the hero switch says so.
+const siteGives = [
+  {
+    term: 'Space and power',
+    detail: 'Rack units, power drops, and cabling, with conditioned power and cooling the node can stay up on.',
+  },
+  {
+    term: 'A network path',
+    detail:
+      'Usually a Science DMZ path outside the campus firewall, at 10–100G, with jumbo frames to every other node.',
+    link: { text: 'Network requirements', href: NETWORK_DOCS },
+  },
+  {
+    term: 'Management access',
+    detail: 'IPMI, or root SSH with sudo, reachable from the NRP’s management address.',
+    ssh: 'Your site also installs the OS and keeps the BIOS and firmware current.',
+  },
+  {
+    term: 'A person on site',
+    detail: 'A named contact for physical access, reboots, and hardware swaps.',
+    ssh: 'Without IPMI they also handle recovery: when a node hangs, we tell them what it needs.',
+  },
+];
+
+// Readout rows, the /ai-hubs and /contact shape: a label track and a content
+// track, hairline-separated, stacking below md.
+const rowClass = 'grid gap-x-8 gap-y-1.5 py-4 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]';
+const h2Class = 'flex items-baseline text-balance font-display text-h2 font-bold text-heading';
+---
+
+<Layout metadata={metadata}>
+  <Hero
+    align="left"
+    split={true}
+    actions={[
+      { text: 'Email the NRP team', href: CONTRIBUTE_MAILTO, variant: 'primary', icon: 'tabler:mail' },
+      { text: 'Read the technical guide', href: DOCS_GUIDE, variant: 'secondary' },
+    ]}
+  >
+    <Fragment slot="title">Contribute hardware. Keep first claim on it.</Fragment>
+
+    <Fragment slot="subtitle">
+      Your site supplies the servers, the rack space, and the network path. The NRP joins them to its national cluster
+      and runs them from there, patching and monitoring included. Your researchers get first claim on what you
+      contributed, and the rest of the pool whenever they need more.
+    </Fragment>
+
+    {
+      /* The image slot carries the mechanism rather than a picture of it: the
+        same figure as the docs guide, from one component, with the page's one
+        access switch above it. DESIGN.md section 6, Hero `split`. */
+    }
+    <Fragment slot="image">
+      <div class="flex flex-col gap-6">
+        <ContribAccessSwitch />
+        <ContribLayers />
+      </div>
+    </Fragment>
+  </Hero>
+
+  <WidgetWrapper surface={1}>
+    <div class="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16">
+      <div class="hidden lg:block">
+        <ContribStackRail items={[...layers]} />
+      </div>
+
+      <div class="grid max-w-3xl gap-16 md:gap-20">
+        <section id="workloads" class="scroll-mt-24" aria-labelledby="workloads-title">
+          <h2 id="workloads-title" class={h2Class}>
+            <span class="lg:hidden" aria-hidden="true"><ContribChip owner="research" /></span>
+            Your researchers get the whole pool
+          </h2>
+          <p class="mt-5 text-lead text-body">
+            Contributing a node does not fence your researchers into it. They schedule across the whole cluster, at more
+            than 70 locations, with the same accounts and the same API.
+          </p>
+          <dl class="mt-6 border-t border-hairline">
+            {
+              researchGets.map((row) => (
+                <div class:list={[rowClass, 'border-b border-hairline']}>
+                  <dt class="font-semibold text-heading">{row.term}</dt>
+                  <dd class="text-body">{row.detail}</dd>
+                </div>
+              ))
+            }
+          </dl>
+          <p class="mt-5 flex flex-wrap gap-x-6 gap-y-2">
+            <a class="link-quiet text-sm" href="/llms">Hosted model catalog&nbsp;&rarr;</a>
+            <a class="link-quiet text-sm" href="/education">Teaching with the NRP&nbsp;&rarr;</a>
+          </p>
+        </section>
+
+        <section id="kubernetes" class="scroll-mt-24" aria-labelledby="kubernetes-title">
+          <h2 id="kubernetes-title" class={h2Class}>
+            <span class="lg:hidden" aria-hidden="true"><ContribChip owner="nrp" /></span>
+            Your nodes come first
+          </h2>
+          <p class="mt-5 text-lead text-body">
+            Every contributed node joins Nautilus, the one Kubernetes cluster the NRP runs. When your researchers want
+            the nodes you contributed, they get them. When those nodes would sit idle, the rest of the community runs
+            opportunistic work on them, and your researchers get the same on everyone else&rsquo;s. Nothing sits unused,
+            and every contributor draws on far more than it put in.
+          </p>
+          {
+            /* The size of "the rest of the pool", from the shared module rather
+              than a fifth hardcoded copy. <dt> under its figure: the one shape
+              DESIGN.md section 6 allows a small label above nothing. */
+          }
+          <dl class="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
+            {
+              clusterStats.map(({ amount, title: statTitle }) => (
+                <div class="flex flex-col">
+                  <dd class="order-1 font-display text-h3 font-bold tabular text-heading">{amount}</dd>
+                  <dt class="order-2 mt-0.5 text-eyebrow uppercase text-muted">{statTitle}</dt>
+                </div>
+              ))
+            }
+          </dl>
+          <p class="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+            <a class="link-quiet text-sm" href="/viz/resources">What is idle right now&nbsp;&rarr;</a>
+            <a class="link-quiet text-sm" href="/partners">Who is already here&nbsp;&rarr;</a>
+            <a class="link-quiet text-sm" href="/distributed-infrastructure">Where the sites are&nbsp;&rarr;</a>
+          </p>
+        </section>
+
+        <section id="operations" class="scroll-mt-24" aria-labelledby="operations-title">
+          <h2 id="operations-title" class={h2Class}>
+            <span class="lg:hidden" aria-hidden="true"><ContribChip owner="nrp" /></span>
+            We run the operating system, and its security
+          </h2>
+          <p class="mt-5 text-lead text-body">
+            From the OS up, the node is ours. We patch it continuously, monitor it around the clock, and handle the
+            incidents, so nobody at your site tracks CVEs, schedules OS updates, or maintains host firewall rules for
+            it. Cluster-wide Calico policy firewalls every node centrally.
+          </p>
+          <p class="mt-4 text-lead text-body">
+            Incident notice runs both ways. You tell us about incidents at your site that could affect the node; we tell
+            you about incidents on the cluster that could affect your site.
+          </p>
+        </section>
+
+        <section id="access" class="scroll-mt-24" aria-labelledby="access-title">
+          <h2 id="access-title" class={h2Class}>
+            <span class="lg:hidden" aria-hidden="true"><ContribChip owner="nrp" handoff /></span>
+            You choose how we reach it
+          </h2>
+          <p class="mt-5 text-lead text-body">
+            This is the one boundary that moves. Give us IPMI access, and we install Ubuntu Server 24.04 ourselves and
+            keep the BIOS and firmware current. Give us root SSH with sudo instead, and your site does those two jobs
+            while we run everything from the OS up.
+          </p>
+          <p class="mt-4 text-lead text-body">
+            IPMI is less work for your site. Without it we cannot power-cycle a hung node, reach its console, or
+            reinstall it remotely, so recovery goes through someone on site.
+          </p>
+        </section>
+
+        <section id="hardware" class="scroll-mt-24" aria-labelledby="hardware-title">
+          <h2 id="hardware-title" class={h2Class}>
+            <span class="lg:hidden" aria-hidden="true"><ContribChip owner="site" /></span>
+            What it takes from your site
+          </h2>
+          {
+            /* The page's second face on the hero switch, set as the header band
+              of the rows it filters so it reads as this table's control rather
+              than a stray widget between sections. It drives the same radios:
+              the hero diagram, the rail, and the root-SSH rows below follow. */
+          }
+          <div class="mt-6 overflow-hidden rounded-lg border border-hairline">
+            <div class="border-b border-hairline bg-surface-2 px-5 py-3">
+              <ContribAccessSwitch mirror label="Your site gives the NRP" />
+            </div>
+            <dl class="px-5">
+              {
+                siteGives.map((row, i) => (
+                  <div class:list={[rowClass, i > 0 && 'border-t border-hairline']}>
+                    <dt class="font-semibold text-heading">{row.term}</dt>
+                    <dd class="text-body">
+                      {row.detail}
+                      {row.ssh && (
+                        <span class="mt-1.5 block" data-contrib-access="ssh">
+                          <ContribAccessTag mode="ssh" />
+                          {row.ssh}
+                        </span>
+                      )}
+                      {row.link && (
+                        <a class="link-quiet mt-1.5 block text-sm" href={row.link.href}>
+                          {row.link.text}&nbsp;&rarr;
+                        </a>
+                      )}
+                    </dd>
+                  </div>
+                ))
+              }
+            </dl>
+          </div>
+          <p class="mt-5">
+            <a class="link-quiet text-sm" href={DOCS_GUIDE}
+              >The technical guide lists exactly what to send&nbsp;&rarr;</a
+            >
+          </p>
+        </section>
+      </div>
+    </div>
+  </WidgetWrapper>
+
+  {
+    /* Free and federally funded is the closing argument, not the opening one
+      (PRODUCT.md principle 1). surface="page" against the surface-1 body above:
+      adjacent full-width sections must not share a step. */
+  }
+  <CallToAction
+    surface="page"
+    actions={[
+      { variant: 'primary', text: 'Email the NRP team', href: CONTRIBUTE_MAILTO, icon: 'tabler:mail' },
+      { variant: 'secondary', text: 'Read the technical guide', href: DOCS_GUIDE },
+    ]}
+  >
+    <Fragment slot="title">No fee, on either side</Fragment>
+
+    <Fragment slot="subtitle">
+      The NRP is funded by the National Science Foundation, not by cost recovery, so contributing carries no fee and
+      your researchers&rsquo; access is free. Any U.S. nonprofit research or education institution can use it, community
+      colleges included. Hardware comes from those institutions and the collaborators they work with, sites outside the
+      U.S. among them. Ask us anything before you commit at <a class="link break-words" href={CONTRIBUTE_MAILTO}
+        >{SUPPORT_EMAIL}</a
+      >, or at the bi-weekly <a class="link" href="/contact">office hours</a>.
+    </Fragment>
+  </CallToAction>
+</Layout>

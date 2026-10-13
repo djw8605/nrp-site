@@ -1,67 +1,65 @@
 ---
-title: Joining the NRP
-description: Contribute hardware to the National Research Platform, keep priority on your own nodes, and give your researchers a managed GPU cluster without running one yourself.
+title: Contributing a node
+description: The procedure for adding a server to Nautilus — what your site and the NRP each run, the network it needs, and the details to email us.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
-import ContribLayers from '../../../../../components/docs/ContribLayers.astro';
-import ContribResponsibilities from '../../../../../components/docs/ContribResponsibilities.astro';
+import ContribAccessSwitch from '../../../../../components/contrib/ContribAccessSwitch.astro';
+import ContribAccessOnly from '../../../../../components/contrib/ContribAccessOnly.astro';
+import ContribLayers from '../../../../../components/contrib/ContribLayers.astro';
+import ContribResponsibilities from '../../../../../components/contrib/ContribResponsibilities.astro';
 
-Contributing a node to the NRP is a trade. You supply the hardware, the rack space, and the network path. The NRP joins the node to the Nautilus cluster and runs it from there — patching, monitoring, and upgrades included. Give us IPMI access and we install Ubuntu Server 24.04 as the base operating system ourselves; give us root SSH instead and you install it, and we take over from the OS. In return your researchers get a share of the entire pool, not only the machine you bought.
+This is the procedure for adding a server to Nautilus, the Kubernetes cluster the NRP runs. Deciding whether your institution should contribute at all? [Contribute hardware](/contribute) covers the arrangement.
 
-**You keep priority on your own hardware.** When your people want the nodes you contributed, they get them. When those nodes are idle, the rest of the community runs opportunistic work on them. That is the whole mechanism: nothing sits unused, and every contributor draws on far more capacity than they put in.
+## How we reach the node
 
-The NRP is funded by the National Science Foundation rather than cost recovery, so there is no fee to participate and no charge for your researchers' access.
+Your site gives the NRP one of two kinds of access, and that choice sets the one boundary between us that moves: who installs the operating system and keeps the firmware current. IPMI is less work for your site. Without it the NRP cannot power-cycle a hung node, reach its console, or reinstall it remotely, so recovery goes through someone at your site.
 
-## Who can join
+Pick one, and the rest of this page shows what it means for you.
 
-**Using** the platform is open to U.S. nonprofit research and education institutions. Community colleges qualify, not only R1 universities.
-
-**Contributing** hardware comes from that same community: U.S. researchers and the collaborators they work with can add nodes to the pool.
-
-## What your researchers get
-
-- **The whole GPU pool**, not just your nodes — plus FPGAs and other specialized hardware.
-- **Hosted JupyterHub and Coder**, so people who will never write a Kubernetes manifest can still use the cluster. A private JupyterHub is an option for groups that want one.
-- **Direct cluster access** with `kubectl` against the Nautilus API, for those who do want it.
-- **Petabyte-scale S3 and Ceph storage** shared across the cluster.
-- **A hosted LLM endpoint** — OpenAI-compatible, with per-user API keys.
-- **Training and support** — recorded Docker, Kubernetes, and JupyterHub sessions, bi-weekly office hours, and the [Nautilus Support chat](/contact).
-
-## Responsibilities
-
-The split is deliberately lopsided, and where it falls depends on the access you give us. With IPMI, you own the physical plant and the network path, and the NRP owns everything from the firmware up. With root SSH, you also install the OS and keep the BIOS and firmware current, and the NRP owns everything from the OS up.
+<ContribAccessSwitch />
 
 <ContribLayers />
 
-IPMI is less work for your site. Without it, the NRP cannot power-cycle a hung node, reach its console, or reinstall it remotely, so recovery goes through your on-site contact: we tell you what the node needs, and someone at your site does it.
+## What each side runs
 
 <ContribResponsibilities
   site={{
-    title: 'Contributing site',
+    title: 'Your site provides',
+    labels: ['', 'Helps if you can'],
     required: [
       {
-        term: 'Network connectivity',
-        detail: 'A Science DMZ path to the node at 10–100G with jumbo frames, outside the campus firewall.',
+        term: 'Space and power',
+        detail: 'Rack units, power drops, and cabling, with conditioned power and cooling the node can stay up on.',
+      },
+      {
+        term: 'Network path',
+        detail:
+          'Usually a Science DMZ path outside the campus firewall, at 10–100G, with jumbo frames to every other node, and local iptables or firewalld off.',
       },
       {
         term: 'Management access',
-        detail: 'IPMI, or root SSH with sudo, reachable from the NRP management address.',
+        detail: 'IPMI, reachable from the NRP management address.',
+        access: 'ipmi',
       },
       {
-        term: 'OS install and firmware, without IPMI',
-        detail: 'With root SSH instead of IPMI, you install the OS and keep the BIOS and firmware current.',
-      },
-      { term: 'Rack space and cabling', detail: 'Rack units, power drops, and network cabling for the node.' },
-      { term: 'Power and cooling', detail: 'Conditioned power and environmental control the node can stay up on.' },
-      {
-        term: 'On-site contact',
-        detail:
-          'A named person we can reach for physical access, reboots, and hardware swaps — and, without IPMI, recovery.',
+        term: 'Management access',
+        detail: 'Root SSH with sudo, reachable from the NRP management address.',
+        access: 'ssh',
       },
       {
-        term: 'Security incident notice',
-        detail: 'Tell us about incidents at your site that could affect the node you contribute.',
+        term: 'OS install and firmware',
+        detail: 'Install Ubuntu Server 24.04, and keep the BIOS and firmware current.',
+        access: 'ssh',
+      },
+      {
+        term: 'An on-site contact',
+        detail: 'A named person we can reach for physical access, reboots, and hardware swaps.',
+      },
+      {
+        term: 'Recovery',
+        detail: 'Without IPMI, a hung node needs hands: we tell your on-site contact what it needs, and they do it.',
+        access: 'ssh',
       },
     ],
     suggested: [
@@ -73,47 +71,35 @@ IPMI is less work for your site. Without it, the NRP cannot power-cycle a hung n
     ],
   }}
   nrp={{
-    title: 'NRP',
+    title: 'The NRP runs',
+    labels: ['', 'Also included'],
     required: [
       {
         term: 'OS and firmware',
-        detail: 'OS lifecycle management; with IPMI, also BIOS updates and the Ubuntu Server 24.04 install.',
+        detail: 'The Ubuntu Server 24.04 install, BIOS and firmware updates, and the OS lifecycle from then on.',
+        access: 'ipmi',
       },
-      { term: 'Security from the OS up', detail: 'Patching, package updates, and host hardening.' },
-      { term: 'Monitoring and response', detail: '24/7 alerting, health checks, and incident handling.' },
+      { term: 'OS lifecycle', detail: 'Everything from the OS up, once your site has installed it.', access: 'ssh' },
+      { term: 'Cluster join', detail: 'Joining the node to Nautilus, storage provisioning, and GPU drivers.' },
       {
-        term: 'Security incident notice',
-        detail: 'We tell you about incidents on the cluster that could affect your site.',
+        term: 'Security from the OS up',
+        detail: 'Patching, package updates, and host hardening. Nobody at your site tracks CVEs for the node.',
       },
       {
         term: 'Cluster network policy',
         detail: 'Central Calico policy firewalls the node, so you maintain no per-node rules.',
       },
+      { term: 'Monitoring and response', detail: '24/7 alerting, health checks, and incident handling.' },
     ],
     suggested: [
       { term: 'Procurement guidance', detail: 'Hardware recommendations and fulfillment support.' },
-      { term: 'Onboarding', detail: 'Cluster join, storage provisioning, and GPU drivers.' },
       { term: 'Capacity reporting', detail: 'Grafana dashboards and accounting for your own utilization.' },
       { term: 'Docs and training', detail: 'Reference material and sessions for your local administrators.' },
     ],
   }}
 />
 
-Two of these deserve the detail on the [Networking](/documentation/admindocs/participating/network/) page before you commit: the node needs a Science DMZ path with 9000 MTU to every other node in the cluster, and local `iptables` or `firewalld` has to be off so the cluster-wide Calico policy can manage the host firewall centrally.
-
-## Security
-
-The NRP monitors the security of the nodes it runs and applies security patches to their software
-continuously. You do not track CVEs, schedule OS updates, or maintain host firewall rules for a
-contributed node — that work is ours from the OS up, and from the firmware up when you give us IPMI.
-
-Incident disclosure runs both ways:
-
-- **You tell us** about security incidents at your site that could affect the node you contribute —
-  a compromised management network, credentials exposed, anything that puts the host at risk.
-- **We tell you** about security incidents on the cluster that could affect your site.
-
-Report either direction through [Nautilus Support](/contact).
+The network path is the requirement that rules nodes out. Check yours against [Networking](/documentation/admindocs/participating/network/) before you send anything.
 
 ## What to send us
 
@@ -125,24 +111,60 @@ Report either direction through [Nautilus Support](/contact).
 
    If you have no preference we default to public resolvers: `1.1.1.1` (Cloudflare) and `8.8.8.8` (Google).
 
-3. **IPMI access, or root SSH** — for IPMI, the address, and credentials if any are set. For SSH, we send you our operators' public keys; add them to an account with sudo on the node and tell us the account name. Include jump-host details if the node is not directly reachable.
+3. **Management access**
 
-4. **Firewall allowance for management access** — if your ACL needs an entry for IPMI or SSH, the NRP management address is `67.58.53.149`.
+   <ContribAccessOnly mode="ipmi">
+     The IPMI address, and its credentials if any are set. Credentials are a secret: they travel by email only, never in
+     the chat.
+   </ContribAccessOnly>
 
-5. **Confirmation you have read the [network requirements](/documentation/admindocs/participating/network/)**
+   <ContribAccessOnly mode="ssh">
+     The name of an account with sudo on the node. We send you our operators' public keys to add to it, so no secret
+     changes hands.
+   </ContribAccessOnly>
+
+   Include jump-host details if the node is not directly reachable.
+
+4. **Firewall allowance** — if your ACL needs an entry for IPMI or SSH, allow the NRP management address:
+
+   ```text
+   67.58.53.149
+   ```
+
+5. **Contacts** — the on-site contact from the table above, and a security contact for incident notices, if that is a different person.
 
 </Steps>
 
-That is enough for us to build the host.
+That is enough for us to build the host. The template below has a line for each; copy it into your email.
 
-## Submit the details
+```text title="Email to support@nationalresearchplatform.org"
+Subject: Contributing a node: <institution>
 
-Send the list above through [Nautilus Support](/contact), the Matrix chat that is our primary support channel. We take it from there: configuring the node, joining it to Nautilus, and bringing it into the scheduling pool.
+Node IP / subnet / gateway:
+DNS servers:                  (or "defaults")
+Management access:            IPMI at <address>, or SSH account <name>
+Jump host:                    (if any)
+On-site contact:              <name, email, phone>
+Security contact:             <name, email>
+```
 
-Questions before you commit are welcome at the same address, or at the bi-weekly office hours.
+## Send it
 
-## After the node is online
+Email the details to [support@nationalresearchplatform.org](mailto:support@nationalresearchplatform.org?subject=Contributing%20a%20node), with your institution in the subject line. We take it from there: configuring the node, joining it to Nautilus, and bringing it into the scheduling pool.
 
-Your researchers still need accounts, and that path is separate from the hardware. It runs through CILogon federated identity, a guest-to-user promotion by an existing admin, assignment to a namespace, and accepting the [Acceptable Use Policy](/NRP-AUP.pdf). Namespace admins are personally responsible for activity in their namespaces.
+Never post addresses or credentials in the [support chat](/contact). Its rooms are public, and private messages to admins there are rejected. The chat and the bi-weekly office hours are the place for questions.
 
-[Get Access](/get-access) is the full walkthrough — point your researchers there rather than repeating it locally.
+## Security incidents
+
+Incident notice runs both ways:
+
+- **You tell us** about incidents at your site that could affect the node — a compromised management network, exposed credentials, anything that puts the host at risk.
+- **We tell you** about incidents on the cluster that could affect your site.
+
+Either way, by email to [support@nationalresearchplatform.org](mailto:support@nationalresearchplatform.org?subject=Security%20incident%20affecting%20a%20contributed%20node), not in the support chat.
+
+## Once the node is online
+
+Your researchers need accounts, and that path is separate from the hardware: CILogon federated identity, promotion from guest to user by an existing admin, a namespace, and the [Acceptable Use Policy](/NRP-AUP.pdf). [Get Access](/get-access) is the walkthrough to point them at.
+
+From then on the node is yours first. When your researchers want it, they get it; when it would sit idle, the rest of the pool runs on it, and your researchers can schedule across everyone else's. Its utilization shows in the cluster's Grafana dashboards alongside every other contributed node.

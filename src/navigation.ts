@@ -22,8 +22,8 @@ export const headerData = {
           href: getPermalink('/ai-hubs'),
         },
         {
-          text: 'New Contributor Guide',
-          href: getPermalink('/documentation/admindocs/participating/new-contributor-guide'),
+          text: 'Contribute hardware',
+          href: getPermalink('/contribute'),
         },
         {
           text: 'Network requirements',
@@ -189,7 +189,7 @@ export const footerData = {
         { text: 'Contact', href: '/contact' },
         { text: 'NSF AI Infrastructure Hubs', href: '/ai-hubs' },
         { text: 'Network Requirements', href: '/documentation/admindocs/participating/network/' },
-        { text: 'New Contributor Guide', href: '/documentation/admindocs/participating/new-contributor-guide/' },
+        { text: 'Contribute Hardware', href: '/contribute' },
       ],
     },
     {
