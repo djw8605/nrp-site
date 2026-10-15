@@ -21,6 +21,27 @@
       <Button label="Log in to continue" icon="pi pi-sign-in" class="self-start" @click="login" />
     </template>
 
+    <template v-else-if="state === 'ready'">
+      <p v-if="info.Status === 'full'">
+        <b>{{ info.Name }}</b> is full. If you already joined, join again to get back in{{
+          info.IssueLLMKey ? ' and get a new API key' : ''
+        }}.
+      </p>
+      <p v-else>
+        You've been invited to <b>{{ info.Name }}</b> in the
+        <span class="font-mono">{{ info.Namespace }}</span> namespace.
+      </p>
+      <p v-if="info.IssueLLMKey" class="text-sm text-muted">
+        Joining creates a new LLM API key. If you already have a key from this training, it stops working.
+      </p>
+      <Button
+        :label="info.IssueLLMKey ? 'Join and get API key' : 'Join training'"
+        icon="pi pi-user-plus"
+        class="self-start"
+        @click="redeem"
+      />
+    </template>
+
     <p v-else-if="state === 'redeeming'" class="text-muted">
       Adding you to <span class="font-mono">{{ info.Namespace }}</span
       >{{ info.IssueLLMKey ? ' and creating your API key' : '' }}…
@@ -99,7 +120,7 @@ const toast = useToast();
 const user = useStore(userStore);
 
 const code = new URLSearchParams(window.location.search).get('code');
-// nocode | loading | login | redeeming | done | error
+// nocode | loading | login | ready | redeeming | done | error
 const state = ref(code ? 'loading' : 'nocode');
 const info = ref(null);
 const result = ref(null);
@@ -163,11 +184,16 @@ const copyToken = async () => {
   }
 };
 
+// Redeeming replaces the visitor's API key, so it waits for a click rather
+// than running on page load: a tab left open and later reloaded or restored,
+// or a browser prerendering the URL from history, would otherwise silently
+// revoke the key the visitor is using.
+
 // The login state arrives asynchronously (LoginButton pings the portal), so
-// join as soon as the user appears.
+// offer the join button as soon as the user appears.
 watch(user, (u) => {
   if (u && state.value === 'login') {
-    redeem();
+    state.value = 'ready';
   }
 });
 
@@ -183,7 +209,7 @@ onMounted(() => {
         state.value = 'error';
         error.value = messages[resp.Status];
       } else if (user.value) {
-        redeem();
+        state.value = 'ready';
       } else {
         state.value = 'login';
       }
