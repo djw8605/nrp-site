@@ -1,12 +1,81 @@
 ---
 title: GitLab
-description: "Upgrade the platform GitLab instance, including the notes on CI runners and GitLab agents."
+description: 'Run and upgrade the platform GitLab instance: its settings, upgrades, registry, backups and GitLab agents.'
 ---
+
+## How GitLab runs
+
+GitLab runs the official [`gitlab/gitlab-ce`](https://hub.docker.com/r/gitlab/gitlab-ce) image as the `gitlab`
+Deployment in the `gitlab` namespace.
+
+- **Settings:** ConfigMap `gitlab-config`, key `base.rb`, loaded through `GITLAB_OMNIBUS_CONFIG`. Secrets reach it as
+  environment variables from Kubernetes Secrets, read in `base.rb` with `ENV[...]`; never write a secret into the
+  ConfigMap.
+- **Data:** PVC `gitlab`, mounted at `/home/git/data` (`repositories`, `shared`, `uploads`, `builds`, `backups`). The
+  files belong to uid/gid 1000, so the container command deletes the image's `ubuntu` user (uid 1000) before init and
+  `base.rb` sets `user['uid']` and `user['gid']` to 1000.
+- **State:** PVC `gitlab-state` holds `/etc/gitlab` (including `gitlab-secrets.json`) and `/var/opt/gitlab` (Redis,
+  Gitaly runtime). `gitlab-secrets.json` holds the keys for data GitLab encrypts; a copy is in Secret
+  `gitlab-secrets-json`, to refresh whenever the file changes.
+- **SSH host keys:** Secret `gitlab-ssh-host-keys`, copied into `/etc/gitlab` by the `host-keys` init container.
+  Clients connect to `gitlab-ssh.nrp-nautilus.io:30622` (Service `gitlab-ssh`).
+- **Database:** the Postgres cluster `gitlab-db` (Zalando operator). **Registry:** the separate `gitlab-reg`
+  Deployment; GitLab signs its tokens with the key in Secret `ssl-key`. **Pages:** port 8090 behind the
+  `*.pages.nrp-nautilus.io` ingress.
+- **Placement:** region `us-west`, like `gitlab-db` and `gitlab-reg`, preferring the SDSC nodes. From other regions
+  the volume reads several times slower and Gitaly calls time out.
+- **Resources:** every container in the namespace sets requests; limits are optional. GitLab requests 8 CPUs and 8Gi
+  with a 32Gi memory limit.
+
+To change a setting, edit `base.rb` in ConfigMap `gitlab-config`, then restart with
+`kubectl -n gitlab rollout restart deploy/gitlab` (about 5 minutes of downtime). Check the result in the rendered
+`/var/opt/gitlab/gitlab-rails/etc/gitlab.yml` inside the pod.
 
 ## Upgrading GitLab
 
-Follow the [upgrade doc](https://docs.gitlab.com/ee/update/#upgrade-paths) ([upgrade paths](https://docs.gitlab.com/update/upgrade_paths/)).
+1. Pick the next version on the [upgrade path](https://docs.gitlab.com/update/upgrade_paths/) and read its
+   [upgrade notes](https://docs.gitlab.com/update/). Never skip a required stop. Before moving past one, wait until
+   **Admin > Monitoring > Background migrations** shows nothing pending.
+1. If the upgrade could need a rollback, copy the database first, while GitLab is stopped:
 
-Starting from v15 GitLab deprecates the Kubernetes connection currently used, and uses the agents. [Agents aren't supported in sameersbn's build](https://github.com/sameersbn/docker-gitlab/issues/2736) and we're using the [deprecated feature gate](https://github.com/sameersbn/docker-gitlab/issues/2494#issuecomment-1324484189)
+   ```bash
+   kubectl -n gitlab scale deploy/gitlab --replicas=0
+   kubectl -n gitlab exec gitlab-db-0 -c postgres -- psql -U postgres \
+     -c "create database gitlab_before_upgrade template gitlab_production owner gitlab"
+   ```
 
-Also need to upgrade the registry - pick the right version for GitLab deployed from [their repo](https://gitlab.com/gitlab-org/omnibus-gitlab/-/blob/16.10.2+ce.0/config/software/registry.rb?ref_type=tags) and check the registry version in that file.
+   Drop the copy once the upgrade is confirmed.
+
+1. Set the new tag on both containers; the Deployment restarts the pod (strategy Recreate), which runs
+   `gitlab-ctl reconfigure` and the database migrations before starting:
+
+   ```bash
+   kubectl -n gitlab set image deploy/gitlab gitlab=gitlab/gitlab-ce:<version>-ce.0 host-keys=gitlab/gitlab-ce:<version>-ce.0
+   kubectl -n gitlab logs -f deploy/gitlab -c gitlab   # wait for "gitlab Reconfigured!"
+   ```
+
+1. Check the sign-in page, a `git clone` over SSH, a Pages site and a registry login.
+1. Upgrade the registry to the version that release ships: it is set in `config/software/registry.rb` of
+   [omnibus-gitlab](https://gitlab.com/gitlab-org/omnibus-gitlab/-/blob/19.1.9+ce.0/config/software/registry.rb) at
+   the same tag (19.1.9 ships v4.40.1). The registry stores images in S3 without a metadata database, so the update is
+   a rolling image change:
+
+   ```bash
+   kubectl -n gitlab set image deploy/gitlab-reg registry=registry.gitlab.com/gitlab-org/build/cng/gitlab-container-registry:v<version>-gitlab
+   ```
+
+Use version tags in the manifests, not digests.
+
+## Backups
+
+The image has no scheduler, so the container command starts busybox `crond` with one job: `gitlab-backup create` at
+04:00 Pacific, skipping `ci_secure_files`. The tarball (about 250 GB) is uploaded to the Google Cloud Storage bucket
+`nautilus-gitlab`, and local copies older than two days are deleted. The job writes to `/var/log/gitlab/backup.log` in
+the pod. `gitlab-secrets.json` and the SSH host keys are not part of the tarball; restoring needs them too.
+
+## Kubernetes integration and agents
+
+Users connect clusters with the certificate-based integration, kept on by the `certificate_based_clusters` feature
+flag (see [K8s GitLab Integration](/documentation/userdocs/development/k8s-integration/)). GitLab agents need the
+agent server (KAS), which is off: `gitlab_kas['enable'] = false` in `base.rb`. Turning it on also needs the
+`/-/kubernetes-agent/` path to reach the pod over WebSockets.

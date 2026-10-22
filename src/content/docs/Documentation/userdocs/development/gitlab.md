@@ -71,8 +71,8 @@ build-and-push-job:
 
 [More advanced example][portal_example]
 
-1. Go to `CI / CD -> Jobs` tab to see in amazement your job running and image being uploaded to your registry.
-1. From the `Packages -> Containers Registry` tab get the URL of your image to be included in your pod definition:
+1. Go to `Build -> Jobs` tab to see in amazement your job running and image being uploaded to your registry.
+1. From the `Deploy -> Container Registry` tab get the URL of your image to be included in your pod definition:
 
 ```yaml
 spec:
