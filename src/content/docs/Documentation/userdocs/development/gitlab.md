@@ -81,6 +81,13 @@ spec:
       image: gitlab-registry.nrp-nautilus.io/<your_group>/<your_project>:<optional_tag>
 ```
 
+If the project is private, let your pods pull the image with a deploy token: see [Private Repos](/documentation/userdocs/development/private-repos/).
+
+## Deploy from CI/CD to your namespace
+
+To let CI/CD jobs deploy to your namespace, for example to roll out each new image, connect the
+[GitLab agent for Kubernetes](/documentation/userdocs/development/k8s-integration/) to your namespace.
+
 ## Multiarch builds
 
 Nautilus has several ARM64 nodes, which require a specifically build images to run on.

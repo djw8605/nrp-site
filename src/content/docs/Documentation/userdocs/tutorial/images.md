@@ -31,7 +31,7 @@ First, create an account in our [GitLab](https://gitlab.nrp-nautilus.io) instanc
 
 Find the image you need. Let's say we want to extend the [python:3](https://hub.docker.com/_/python) image by adding a jupyter package to it, and also installing the vim text editor.
 
-Follow the [GitLab development guide](/documentation/userdocs/development/gitlab/) (make it public to simplify accessing your image), and also add this `Dockerfile` to the project before committing your changes:
+Follow the [GitLab development guide](/documentation/userdocs/development/gitlab/) (make it public to simplify accessing your image, or keep it private and pull it with a deploy token as described in [Private Repos](/documentation/userdocs/development/private-repos/)), and also add this `Dockerfile` to the project before committing your changes:
 
 ```
 FROM python:3

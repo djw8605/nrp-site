@@ -54,7 +54,7 @@ To change a setting, edit `base.rb` in ConfigMap `gitlab-config`, then restart w
    kubectl -n gitlab logs -f deploy/gitlab -c gitlab   # wait for "gitlab Reconfigured!"
    ```
 
-1. Check the sign-in page, a `git clone` over SSH, a Pages site and a registry login.
+1. Check the sign-in page, a `git clone` over SSH, a Pages site, a registry login and the agent endpoint (see below).
 1. Upgrade the registry to the version that release ships: it is set in `config/software/registry.rb` of
    [omnibus-gitlab](https://gitlab.com/gitlab-org/omnibus-gitlab/-/blob/19.1.9+ce.0/config/software/registry.rb) at
    the same tag (19.1.9 ships v4.40.1). The registry stores images in S3 without a metadata database, so the update is
@@ -75,7 +75,19 @@ the pod. `gitlab-secrets.json` and the SSH host keys are not part of the tarball
 
 ## Kubernetes integration and agents
 
-Users connect clusters with the certificate-based integration, kept on by the `certificate_based_clusters` feature
-flag (see [K8s GitLab Integration](/documentation/userdocs/development/k8s-integration/)). GitLab agents need the
-agent server (KAS), which is off: `gitlab_kas['enable'] = false` in `base.rb`. Turning it on also needs the
-`/-/kubernetes-agent/` path to reach the pod over WebSockets.
+The GitLab agent server (KAS) runs in the GitLab pod (`gitlab_kas['enable'] = true` in `base.rb`, on since 2026-10-23).
+Agents connect to `wss://gitlab.nrp-nautilus.io/-/kubernetes-agent/` and CI/CD jobs reach them through
+`https://gitlab.nrp-nautilus.io/-/kubernetes-agent/k8s-proxy/`; the pod's nginx serves both paths, and the ingress
+carries the WebSockets. KAS has the same version as GitLab, so it moves with each upgrade; agents should be updated to
+the same version. Its keys are in `gitlab-secrets.json`.
+
+Users install the agent in their own namespace with namespace-scoped rights (the chart's default `cluster-admin`
+binding is turned off), as described in [K8s GitLab Integration](/documentation/userdocs/development/k8s-integration/).
+The older certificate-based integration stays available through the `certificate_based_clusters` feature flag.
+
+To check KAS: `gitlab-ctl status gitlab-kas` in the pod, and a plain request to the agent endpoint, which answers
+`426 Upgrade Required` when the path works:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://gitlab.nrp-nautilus.io/-/kubernetes-agent/
+```
