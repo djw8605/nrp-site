@@ -473,7 +473,9 @@ const mailto = (list: Member[]) => {
     .map((u) => u.Email)
     .filter(Boolean)
     .join(',');
-  return `mailto:${to}?subject=${encodeURIComponent(`[NRP] ${props.name}`)}`;
+  const subject = `[NRP] ${props.name}`;
+  const body = `This email is regarding the namespace: ${props.name}\n\nHello,\n\nPlease let me know if you have any questions.\n\nBest regards`;
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 };
 
 // Filter and selection

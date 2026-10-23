@@ -1,336 +1,334 @@
 ---
 import Layout from '~/layouts/PageLayout.astro';
+import Hero from '~/components/widgets/Hero.astro';
+import CallToAction from '~/components/widgets/CallToAction.astro';
+import WidgetWrapper from '~/components/ui/WidgetWrapper.astro';
 
 const metadata = {
-  title: 'NRP Training Sessions',
+  title: 'NRP training',
+  description:
+    'General trainings for anyone who wants to use the National Research Platform, from your first login to running your own JupyterHub. Every session is recorded.',
 };
+
+// SCOPE. This page is the general trainings: open to anyone, run as a series.
+// Trainings arranged for one group or event (a conference tutorial, a course, a
+// collaboration) live on their own site, which changes far more often than this
+// one is rebuilt. So that site is linked here and its sessions are never
+// listed -- a list copied into this file would be stale the next time an
+// organizer publishes a lesson there.
+const TRAINING_SITE = 'https://training.nrp-nautilus.io/';
+const MAILING_LIST = 'https://nextcloud.nrp-nautilus.io/apps/forms/s/2MHAeoDA89We5YeE9zQj28Do';
+
+const FEB_2026_RECORDINGS = 'https://www.youtube.com/watch?v=jHXd7mJgNlk&list=PL3p1Zps9-ohDoHS3QtmKTjbk5BRRQ8N54';
+const FEB_2026_MATERIALS = 'https://github.com/nrp-nautilus/NRP-Winter2026-Training/tree/main';
+const FALL_2025_RECORDINGS = 'https://www.youtube.com/playlist?list=PL3p1Zps9-ohB4jE8VRfyS0xjzqgUAFx-Y';
+const FALL_2025_MATERIALS = 'https://github.com/nrp-nautilus/fall25training';
+
+// February 2026: two tracks, each taught twice, so a person could pick the week
+// that suited them. Every session ran 11:00 AM - 2:00 PM Pacific on Zoom.
+const febTracks = [
+  {
+    name: 'Beginner track',
+    dates: 'Wed Feb 11 or Wed Feb 18',
+    topics: [
+      {
+        term: 'Introduction to the National Research Platform',
+        detail: 'The NRP’s mission and capabilities, how to get access, and the usage policies.',
+      },
+      {
+        term: 'The portal: GUI access to resources',
+        detail: 'Navigating the portal, managing namespaces and groups, and the integrated LiteLLM interface.',
+      },
+      {
+        term: 'Basic and intermediate Docker and Kubernetes',
+        detail: 'Containers and orchestration: Pods, Deployments, PVCs, and S3 storage, and scripting with kubectl.',
+      },
+    ],
+  },
+  {
+    name: 'Intermediate track',
+    dates: 'Thu Feb 12 or Fri Feb 20',
+    topics: [
+      {
+        term: 'Using JupyterHub',
+        detail: 'Launching interactive environments, suited to researchers, students, and educators.',
+      },
+      {
+        term: 'Using Coder',
+        detail: 'Interactive environments with full code-server (VS Code) support.',
+      },
+      {
+        term: 'Deploying JupyterHub',
+        detail: 'Deploying and managing JupyterHub and Coder for a group or a course.',
+      },
+    ],
+  },
+];
+
+// September 2025: five Tuesdays, nine sessions. The four flags are who each
+// session was pitched at, in the order of `audienceHeads`.
+type Session = {
+  date: string;
+  title: string;
+  detail: string;
+  audience: [beginner: boolean, accustomed: boolean, admin: boolean, instructor: boolean];
+};
+const fallSessions: Session[] = [
+  {
+    date: 'Sep 2',
+    title: 'Introduction to the National Research Platform',
+    detail: 'Mission, capabilities, how to gain access, and policy guidelines.',
+    audience: [true, true, true, true],
+  },
+  {
+    date: 'Sep 2',
+    title: 'The portal: GUI access to resources',
+    detail: 'Navigating the portal, managing namespaces and groups, and the integrated LiteLLM interface.',
+    audience: [true, true, true, true],
+  },
+  {
+    date: 'Sep 9',
+    title: 'Using JupyterHub and Coder as a user',
+    detail: 'Launching interactive development environments, for researchers, students, and educators.',
+    audience: [true, true, true, true],
+  },
+  {
+    date: 'Sep 9',
+    title: 'Basic Docker and Kubernetes',
+    detail: 'Containers and orchestration: Pods, Deployments, PVCs, and S3 storage.',
+    audience: [true, true, true, true],
+  },
+  {
+    date: 'Sep 16',
+    title: 'Intermediate Kubernetes',
+    detail: 'Scripting with kubectl, exposing services, taints and tolerations, node affinity, and the Python APIs.',
+    audience: [true, true, true, false],
+  },
+  {
+    date: 'Sep 16',
+    title: 'Agentic tools and coding with AI and LLMs',
+    detail: 'Using NRP-managed language models and AI agents in JupyterHub, Coder, and your own namespace.',
+    audience: [true, true, true, true],
+  },
+  {
+    date: 'Sep 23',
+    title: 'Deploying JupyterHub and Coder',
+    detail: 'Deploying and managing JupyterHub and Coder for groups or courses.',
+    audience: [false, false, true, true],
+  },
+  {
+    date: 'Sep 30',
+    title: 'Advanced I: GitLab CI/CD and custom images',
+    detail: 'Building images with GitLab pipelines and deploying custom JupyterHub setups.',
+    audience: [false, true, true, false],
+  },
+  {
+    date: 'Sep 30',
+    title: 'Advanced II: VMs, Windows access, and edge use cases',
+    detail: 'Launching and connecting to Linux and Windows VMs, networking, and edge scenarios.',
+    audience: [false, true, true, false],
+  },
+];
+const audienceHeads = ['Beginner', 'Accustomed', 'NS admin / PI', 'Instructor'];
+
+const h2Class = 'text-balance font-display text-h2 font-bold text-heading';
+const panelClass = 'rounded-lg border border-hairline bg-surface-2 p-6';
 ---
 
 <Layout metadata={metadata}>
-  <!-- Past Training Section - February 2026 -->
-  <section class="py-16 bg-gradient-to-br from-blue-600 to-blue-800 dark:from-blue-800 dark:to-blue-900 text-white">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-      <div class="mb-4">
-        <span class="inline-block bg-slate-100 text-slate-900 font-bold px-4 py-1 rounded-full text-sm mb-4">COMPLETED - FEBRUARY 2026</span>
+  <Hero
+    align="left"
+    actions={[
+      {
+        text: 'Watch the latest recordings',
+        href: FEB_2026_RECORDINGS,
+        variant: 'primary',
+        icon: 'tabler:player-play',
+      },
+      { text: 'Join the mailing list', href: MAILING_LIST, variant: 'secondary', icon: 'tabler:mail' },
+    ]}
+  >
+    <Fragment slot="title">Learn to use the NRP</Fragment>
+
+    <Fragment slot="subtitle">
+      General trainings for anyone who wants to use the platform, from your first login to running your own JupyterHub.
+      They run as a series of live sessions on Zoom, and every session is recorded. The next series is announced on the
+      mailing list.
+    </Fragment>
+
+    {
+      /* A cross-link, not art: hence `aside`, which splits below the h1, rather
+        than `split`. Skinned for a light hero (DESIGN.md section 6); the
+        homepage's version is the dark-hero one. */
+    }
+    <Fragment slot="aside">
+      <a
+        href={TRAINING_SITE}
+        class="group block rounded-lg border border-hairline bg-surface-2 p-5 transition-colors hover:border-teal-600 hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-teal-400"
+      >
+        <p class="font-display text-h4 font-bold text-heading">Training for a specific group?</p>
+        <p class="mt-2 text-small text-body">
+          Workshops and tutorials we run for a particular event or community are on their own site, with hands-on
+          lessons you launch straight into JupyterHub.
+        </p>
+        <p class="mt-3 text-small font-medium text-heading">
+          training.nrp-nautilus.io<span class="inline-block transition-transform group-hover:translate-x-0.5"
+            >&nbsp;&rarr;</span
+          >
+        </p>
+      </a>
+    </Fragment>
+  </Hero>
+
+  <WidgetWrapper surface={1}>
+    <h2 class={h2Class}>Two places to learn</h2>
+    <p class="mt-5 max-w-2xl text-lead text-body">
+      Which one you want depends on how you came to the NRP. If a colleague, instructor, or event organizer sent you a
+      training link, you are probably looking for the second.
+    </p>
+
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
+      <div class={panelClass}>
+        <h3 class="font-display text-h3 font-semibold text-heading">General trainings</h3>
+        <p class="mt-1 text-small text-muted">This page</p>
+        <p class="mt-4 text-body">
+          Open to everyone, scheduled by the NRP team as a series, and covering the platform end to end: access and the
+          portal, Docker and Kubernetes, JupyterHub and Coder, and using models and agents. Sessions are live on Zoom
+          and the recordings stay up, so you can work through a series on your own.
+        </p>
+        <p class="mt-5">
+          <a class="link-quiet text-small" href="#february-2026">See the series&nbsp;&darr;</a>
+        </p>
       </div>
-      <h1 class="text-4xl md:text-5xl font-extrabold mb-6">NRP Training - February 2026</h1>
 
-      <p class="text-lg text-blue-100 mb-8">Comprehensive training sessions were held in February 2026. Thank you to all who participated!</p>
-
-      <!-- Mailing List for Future Trainings -->
-      <div class="mt-4 mb-8">
-        <a href="https://nextcloud.nrp-nautilus.io/apps/forms/s/2MHAeoDA89We5YeE9zQj28Do"
-           target="_blank"
-           rel="noopener noreferrer"
-           class="inline-block bg-green-800 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg text-lg shadow-lg transition transform hover:scale-105">
-          📬 Join Mailing List for Future Trainings
-        </a>
-      </div>
-
-      <!-- Recordings and Materials Links -->
-      <div class="mt-8 mb-4">
-        <div class="grid md:grid-cols-2 gap-4 max-w-3xl mx-auto">
-          <a href="https://www.youtube.com/watch?v=jHXd7mJgNlk&list=PL3p1Zps9-ohDoHS3QtmKTjbk5BRRQ8N54"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="inline-block bg-yellow-400 hover:bg-yellow-300 text-blue-900 font-bold py-4 px-6 rounded-lg text-lg shadow-lg transition transform hover:scale-105">
-            📺 Watch Recordings
-          </a>
-          <a href="https://github.com/nrp-nautilus/NRP-Winter2026-Training/tree/main"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="inline-block bg-yellow-400 hover:bg-yellow-300 text-blue-900 font-bold py-4 px-6 rounded-lg text-lg shadow-lg transition transform hover:scale-105">
-            📂 Training Materials
-          </a>
-        </div>
-      </div>
-
-      <!-- Future Training Notice -->
-      <div class="mt-8 p-4 bg-blue-700/50 rounded-lg max-w-2xl mx-auto">
-        <p class="text-blue-100">
-          <strong>Future Trainings:</strong> Additional training sessions will be posted on this page as they are scheduled. Stay tuned for upcoming opportunities to learn about the National Research Platform!
+      <div class={panelClass}>
+        <h3 class="font-display text-h3 font-semibold text-heading">Directed trainings</h3>
+        <p class="mt-1 text-small text-muted">training.nrp-nautilus.io</p>
+        <p class="mt-4 text-body">
+          Arranged for a particular group or event, such as a conference tutorial or a course. Each has its own lessons
+          that open directly in a JupyterHub environment, so participants run real workloads on shared GPUs without any
+          setup. New trainings are added there as they are scheduled.
+        </p>
+        <p class="mt-5">
+          <a class="link-quiet text-small" href={TRAINING_SITE} target="_blank" rel="noopener noreferrer"
+            >Open the training site&nbsp;&rarr;</a
+          >
         </p>
       </div>
     </div>
-  </section>
+  </WidgetWrapper>
 
-  <!-- Training Schedule Section (Now showing completed dates) -->
-  <section class="py-12 bg-white dark:bg-slate-900">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <h2 class="text-3xl font-bold text-blue-800 dark:text-blue-200 mb-8 text-center">February 2026 Training Schedule (Completed)</h2>
+  <WidgetWrapper surface="page">
+    <section id="february-2026" class="scroll-mt-24" aria-labelledby="february-2026-title">
+      <h2 id="february-2026-title" class={h2Class}>February 2026 series</h2>
+      <p class="mt-5 max-w-2xl text-lead text-body">
+        Two tracks, each taught twice, so you could pick the week that suited you. Every session ran 11:00 AM to 2:00 PM
+        Pacific on Zoom, with hands-on exercises on the NRP&rsquo;s own JupyterHub and Coder.
+      </p>
+      <p class="mt-5 flex flex-wrap gap-3">
+        <a class="btn-primary" href={FEB_2026_RECORDINGS} target="_blank" rel="noopener noreferrer">Watch recordings</a>
+        <a class="btn-secondary" href={FEB_2026_MATERIALS} target="_blank" rel="noopener noreferrer"
+          >Training materials</a
+        >
+      </p>
 
-        <div class="grid md:grid-cols-2 gap-8 mb-8">
-          <!-- Set A -->
-          <div class="bg-slate-100 dark:bg-slate-800 rounded-lg p-6 border-2 border-slate-300 dark:border-slate-600 opacity-75">
-            <h3 class="text-2xl font-bold text-slate-700 dark:text-slate-200 mb-4">Set A (Completed)</h3>
-            <div class="space-y-4">
-              <div class="bg-white dark:bg-slate-700 rounded-lg p-4">
-                <div class="font-bold text-lg text-slate-700 dark:text-slate-300 mb-2">Beginner Track</div>
-                <div class="text-slate-700 dark:text-slate-200">
-                  <p class="font-semibold">📅 Wednesday, February 11, 2026</p>
-                  <p class="font-semibold">⏰ 11:00 AM - 2:00 PM Pacific Time</p>
-                  <p class="text-sm mt-2">3-hour Zoom session with hands-on exercises</p>
-                </div>
-              </div>
-              <div class="bg-white dark:bg-slate-700 rounded-lg p-4">
-                <div class="font-bold text-lg text-slate-700 dark:text-slate-300 mb-2">Intermediate Track</div>
-                <div class="text-slate-700 dark:text-slate-200">
-                  <p class="font-semibold">📅 Thursday, February 12, 2026</p>
-                  <p class="font-semibold">⏰ 11:00 AM - 2:00 PM Pacific Time</p>
-                  <p class="text-sm mt-2">3-hour Zoom session with advanced topics</p>
-                </div>
-              </div>
+      <div class="mt-10 grid gap-8 lg:grid-cols-2">
+        {
+          febTracks.map((track) => (
+            <div>
+              <h3 class="font-display text-h3 font-semibold text-heading">{track.name}</h3>
+              <p class="mt-1 text-small tabular text-muted">{track.dates}</p>
+              <dl class="mt-4 border-t border-hairline">
+                {track.topics.map((row) => (
+                  <div class="border-b border-hairline py-4">
+                    <dt class="font-semibold text-heading">{row.term}</dt>
+                    <dd class="mt-1 text-body">{row.detail}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
-          </div>
-
-          <!-- Set B -->
-          <div class="bg-slate-100 dark:bg-slate-800 rounded-lg p-6 border-2 border-slate-300 dark:border-slate-600 opacity-75">
-            <h3 class="text-2xl font-bold text-slate-700 dark:text-slate-200 mb-4">Set B (Completed)</h3>
-            <div class="space-y-4">
-              <div class="bg-white dark:bg-slate-700 rounded-lg p-4">
-                <div class="font-bold text-lg text-slate-700 dark:text-slate-300 mb-2">Beginner Track</div>
-                <div class="text-slate-700 dark:text-slate-200">
-                  <p class="font-semibold">📅 Wednesday, February 18, 2026</p>
-                  <p class="font-semibold">⏰ 11:00 AM - 2:00 PM Pacific Time</p>
-                  <p class="text-sm mt-2">3-hour Zoom session with hands-on exercises</p>
-                </div>
-              </div>
-              <div class="bg-white dark:bg-slate-700 rounded-lg p-4">
-                <div class="font-bold text-lg text-slate-700 dark:text-slate-300 mb-2">Intermediate Track</div>
-                <div class="text-slate-700 dark:text-slate-200">
-                  <p class="font-semibold">📅 Friday, February 20, 2026</p>
-                  <p class="font-semibold">⏰ 11:00 AM - 2:00 PM Pacific Time</p>
-                  <p class="text-sm mt-2">3-hour Zoom session with advanced topics</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      <!-- Training Details -->
-      <div class="bg-slate-50 dark:bg-slate-800 rounded-lg p-6 mb-8">
-        <h3 class="text-2xl font-bold text-blue-800 dark:text-blue-200 mb-4">Training Details</h3>
-        <div class="grid md:grid-cols-2 gap-6">
-          <div>
-            <h4 class="font-bold text-lg text-slate-800 dark:text-slate-200 mb-2">Beginner Track Topics</h4>
-            <ul class="list-disc list-inside space-y-2 text-slate-700 dark:text-slate-300">
-              <li><strong>Introduction to the National Research Platform</strong><br/>
-                <span class="text-sm text-slate-600 dark:text-slate-400">Overview of NRP's mission, capabilities, how to gain access, and policy guidelines.</span></li>
-              <li><strong>The Portal: GUI Access to Resources</strong><br/>
-                <span class="text-sm text-slate-600 dark:text-slate-400">Navigate the NRP portal, manage namespaces/groups, and explore the integrated LiteLLM interface.</span></li>
-              <li><strong>Basic and Intermediate Docker and Kubernetes</strong><br/>
-                <span class="text-sm text-slate-600 dark:text-slate-400">Foundations of containers and orchestration: Pods, Deployments, PVCs, and S3 storage. Scripting with kubectl, exposing services, using taints/tolerations, node affinity, and Python APIs.</span></li>
-            </ul>
-          </div>
-          <div>
-            <h4 class="font-bold text-lg text-slate-800 dark:text-slate-200 mb-2">Intermediate Track Topics</h4>
-            <ul class="list-disc list-inside space-y-2 text-slate-700 dark:text-slate-300">
-              <li><strong>Using JupyterHub</strong><br/>
-                <span class="text-sm text-slate-600 dark:text-slate-400">Launch and use interactive development environments. Ideal for researchers, students, and educators.</span></li>
-              <li><strong>Using Coder</strong><br/>
-                <span class="text-sm text-slate-600 dark:text-slate-400">Launch and use interactive development environments with full code-server (VS Code) support.</span></li>
-              <li><strong>Deploying JupyterHub</strong><br/>
-                <span class="text-sm text-slate-600 dark:text-slate-400">Learn how to deploy and manage JupyterHub and Coder environments for groups or courses.</span></li>
-            </ul>
-          </div>
-        </div>
-        <div class="mt-4 pt-4 border-t border-slate-300 dark:border-slate-600">
-          <p class="text-slate-700 dark:text-slate-300 mb-4">
-            <strong>Format:</strong> Each session was 3 hours via Zoom with integrated NRP JupyterHub/Coder access for hands-on exercises.
-          </p>
-        </div>
+          ))
+        }
       </div>
-    </div>
-  </section>
+    </section>
+  </WidgetWrapper>
 
-  <!-- Divider -->
-  <section class="py-8 bg-slate-100 dark:bg-slate-800">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="border-t-2 border-slate-300 dark:border-slate-600"></div>
-    </div>
-  </section>
+  <WidgetWrapper surface={1}>
+    <section id="recordings" class="scroll-mt-24" aria-labelledby="fall-2025-title">
+      <h2 id="fall-2025-title" class={h2Class}>September 2025 series</h2>
+      <p class="mt-5 max-w-2xl text-lead text-body">
+        Nine sessions over five Tuesdays, from the introduction to custom images and VMs. Sessions started at 10:00 AM
+        Pacific (1:00 PM Eastern), with a second at 11:00 AM Pacific on most days. The last columns show who each one
+        was pitched at.
+      </p>
+      <p class="mt-5 flex flex-wrap gap-3">
+        <a class="btn-primary" href={FALL_2025_RECORDINGS} target="_blank" rel="noopener noreferrer">Watch recordings</a
+        >
+        <a class="btn-secondary" href={FALL_2025_MATERIALS} target="_blank" rel="noopener noreferrer">Code and slides</a
+        >
+      </p>
 
-  <!-- Previous Training Section -->
-  <section class="py-12 bg-slate-50 dark:bg-slate-900">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <h2 class="text-3xl font-bold text-blue-800 dark:text-blue-200 mb-4">Previous Training: Fall 2025 Sessions</h2>
-      <p class="text-lg text-slate-700 dark:text-slate-200 mb-8">A comprehensive series of workshops, tutorials, and hands-on sessions from September 2025. All sessions are now available as recordings!</p>
-      <a href="#recordings" class="inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-lg text-lg shadow transition mb-8">Watch Recordings</a>
-
-
-      <h2 class="text-2xl font-bold text-blue-800 dark:text-blue-200 mb-4">Fall 2025 Session Table</h2>
-      <div class="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg" tabindex="0" role="region" aria-label="Fall 2025 session table (scrollable)">
-        <table class="min-w-full border border-slate-300 dark:border-slate-700 text-sm md:text-base rounded-lg overflow-hidden">
-          <thead class="bg-blue-200 dark:bg-slate-700 text-blue-900 dark:text-blue-100">
+      <div
+        class="mt-8 overflow-x-auto rounded-lg border border-hairline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        tabindex="0"
+        role="region"
+        aria-label="September 2025 sessions (scrollable)"
+      >
+        <table class="min-w-full text-left text-small">
+          <caption class="sr-only"> September 2025 training sessions and the audiences they were written for </caption>
+          <thead class="border-b border-hairline bg-surface-2 text-heading">
             <tr>
-              <th class="p-3 border font-bold">Session Title</th>
-              <th class="p-3 border font-bold">Description</th>
-              <th class="p-3 border font-bold">Beginner User</th>
-              <th class="p-3 border font-bold">Accustomed User</th>
-              <th class="p-3 border font-bold">NS Admin / PI</th>
-              <th class="p-3 border font-bold">Instructor</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Date</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Session</th>
+              {
+                audienceHeads.map((head) => (
+                  <th scope="col" class="px-3 py-3 text-center font-semibold">
+                    {head}
+                  </th>
+                ))
+              }
             </tr>
           </thead>
-          <tbody class="bg-white dark:bg-slate-800">
-            <tr>
-              <td class="p-2 border font-bold">Introduction to the National Research Platform</td>
-              <td class="p-2 border">Overview of NRP's mission, capabilities, how to gain access, and policy guidelines.</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-            </tr>
-            <tr>
-              <td class="p-2 border font-bold">The Portal: GUI Access to Resources</td>
-              <td class="p-2 border">Navigate the NRP portal, manage namespaces/groups, and explore the integrated LiteLLM interface.</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-            </tr>
-            <tr>
-              <td class="p-2 border font-bold">Using JupyterHub and Coder as a User</td>
-              <td class="p-2 border">Launch and use interactive development environments. Ideal for researchers, students, and educators.</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-            </tr>
-            <tr>
-              <td class="p-2 border font-bold">Basic Docker and Kubernetes</td>
-              <td class="p-2 border">Foundations of containers and orchestration: Pods, Deployments, PVCs, and S3 storage.</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-            </tr>
-            <tr>
-              <td class="p-2 border font-bold">Intermediate Kubernetes</td>
-              <td class="p-2 border">Scripting with kubectl, exposing services, using taints/tolerations, node affinity, and Python APIs.</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✘</td>
-            </tr>
-            <tr>
-              <td class="p-2 border font-bold">Agentic Tools and Coding with AI/LLMs</td>
-              <td class="p-2 border">Explore how to integrate NRP-managed LMs and AI agents into JupyterHub, Coder and your own namespace.</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-            </tr>
-            <tr>
-              <td class="p-2 border font-bold">Deploying JupyterHub and Coder</td>
-              <td class="p-2 border">Learn how to deploy and manage JupyterHub and Coder environments for groups or courses.</td>
-              <td class="p-2 border text-center">✘</td>
-              <td class="p-2 border text-center">✘</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-            </tr>
-            <tr>
-              <td class="p-2 border font-bold">Advanced I: GitLab CI/CD and Custom Images</td>
-              <td class="p-2 border">Use GitLab pipelines to automate image building and deploy custom JupyterHub setups.</td>
-              <td class="p-2 border text-center">✘</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✘</td>
-            </tr>
-            <tr>
-              <td class="p-2 border font-bold">Advanced II: VMs, Windows Access, and Edge Use Cases</td>
-              <td class="p-2 border">Launch and connect to VMs (Linux/Windows), configure networking, and explore advanced edge scenarios.</td>
-              <td class="p-2 border text-center">✘</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✓</td>
-              <td class="p-2 border text-center">✘</td>
-            </tr>
+          <tbody>
+            {
+              fallSessions.map((s, i) => (
+                <tr class:list={[i > 0 && 'border-t border-hairline']}>
+                  <td class="whitespace-nowrap px-4 py-3 align-top tabular text-muted">{s.date}</td>
+                  <td class="min-w-[18rem] px-4 py-3 align-top">
+                    <span class="block font-semibold text-heading">{s.title}</span>
+                    <span class="mt-0.5 block text-body">{s.detail}</span>
+                  </td>
+                  {s.audience.map((yes) => (
+                    <td class="px-3 py-3 text-center align-top">
+                      <span aria-hidden="true" class={yes ? 'text-heading' : 'text-muted'}>
+                        {yes ? '✓' : '–'}
+                      </span>
+                      <span class="sr-only">{yes ? 'Yes' : 'No'}</span>
+                    </td>
+                  ))}
+                </tr>
+              ))
+            }
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
+  </WidgetWrapper>
 
-  <section id="recordings" class="py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <h2 class="text-2xl font-bold text-blue-800 dark:text-blue-200 mb-4">Fall 2025 Session Recordings & Materials</h2>
-      <div class="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg" tabindex="0" role="region" aria-label="Fall 2025 session recordings table (scrollable)">
-        <table class="min-w-full border border-slate-300 dark:border-slate-700 text-sm md:text-base rounded-lg overflow-hidden">
-          <thead class="bg-blue-200 dark:bg-slate-700 text-blue-900 dark:text-blue-100">
-            <tr>
-              <th class="p-3 border font-bold">Date</th>
-              <th class="p-3 border font-bold">Time (Pacific / Eastern)</th>
-              <th class="p-3 border font-bold">Session Title</th>
-            </tr>
-          </thead>
-          <tbody class="bg-white dark:bg-slate-800">
-            <tr>
-              <td class="p-3 border font-bold align-top" rowspan="2">Tuesday, September 2</td>
-              <td class="p-3 border"><strong>10:00 AM Pacific / 1:00 PM Eastern</strong></td>
-              <td class="p-3 border">Introduction to the National Research Platform</td>
-            </tr>
-            <tr>
-              <td class="p-3 border"><strong>11:00 AM Pacific / 2:00 PM Eastern</strong></td>
-              <td class="p-3 border">The Portal: GUI Access to Resources</td>
-            </tr>
-            <tr>
-              <td class="p-3 border font-bold align-top" rowspan="2">Tuesday, September 9</td>
-              <td class="p-3 border"><strong>10:00 AM Pacific / 1:00 PM Eastern</strong></td>
-              <td class="p-3 border">Using JupyterHub and Coder as a User</td>
-            </tr>
-            <tr>
-              <td class="p-3 border"><strong>11:00 AM Pacific / 2:00 PM Eastern</strong></td>
-              <td class="p-3 border">Basic Docker and Kubernetes</td>
-            </tr>
-            <tr>
-              <td class="p-3 border font-bold align-top" rowspan="2">Tuesday, September 16</td>
-              <td class="p-3 border"><strong>10:00 AM Pacific / 1:00 PM Eastern</strong></td>
-              <td class="p-3 border">Intermediate Kubernetes</td>
-            </tr>
-            <tr>
-              <td class="p-3 border"><strong>11:00 AM Pacific / 2:00 PM Eastern</strong></td>
-              <td class="p-3 border">Agentic Tools and Coding with AI/LLMs</td>
-            </tr>
-            <tr>
-              <td class="p-3 border font-bold align-top">Tuesday, September 23</td>
-              <td class="p-3 border"><strong>10:00 AM Pacific / 1:00 PM Eastern</strong></td>
-              <td class="p-3 border">Deploying JupyterHub and Coder</td>
-            </tr>
-            <tr>
-              <td class="p-3 border font-bold align-top" rowspan="2">Tuesday, September 30</td>
-              <td class="p-3 border"><strong>10:00 AM Pacific / 1:00 PM Eastern</strong></td>
-              <td class="p-3 border">Advanced I: GitLab CI/CD and Custom Images</td>
-            </tr>
-            <tr>
-              <td class="p-3 border"><strong>11:00 AM Pacific / 2:00 PM Eastern</strong></td>
-              <td class="p-3 border">Advanced II: VMs, Windows, and Edge Use Cases</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+  <CallToAction
+    surface="page"
+    actions={[
+      { variant: 'primary', text: 'Join the mailing list', href: MAILING_LIST, icon: 'tabler:mail' },
+      { variant: 'secondary', text: 'Open the training site', href: TRAINING_SITE },
+    ]}
+  >
+    <Fragment slot="title">Hear about the next series</Fragment>
 
-      <!-- Resources Section -->
-      <div class="mt-8 p-6 bg-blue-50 dark:bg-slate-800 rounded-lg">
-        <h3 class="text-2xl font-bold text-blue-800 dark:text-blue-200 mb-6 text-center">Training Materials Available</h3>
-        <div class="grid md:grid-cols-2 gap-6">
-          <div class="text-center">
-            <h4 class="text-xl font-bold mb-2">Video Recordings</h4>
-            <p class="text-sm mb-4">Complete session recordings with timestamps and chapters</p>
-            <a href="https://www.youtube.com/playlist?list=PL3p1Zps9-ohB4jE8VRfyS0xjzqgUAFx-Y"
-               class="inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg text-lg transition"
-               target="_blank" rel="noopener">
-              Watch All Sessions
-            </a>
-          </div>
-          <div class="text-center">
-            <h4 class="text-xl font-bold mb-2">Code & Slides</h4>
-            <p class="text-sm mb-4">All code examples, slides, and materials</p>
-            <a href="https://github.com/nrp-nautilus/fall25training"
-               class="inline-block bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-6 rounded-lg text-lg transition"
-               target="_blank" rel="noopener">
-              View on GitHub
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+    <Fragment slot="subtitle">
+      New general trainings are announced on the mailing list first. Prefer to talk it through? Come to the bi-weekly <a
+        class="link"
+        href="/contact">office hours</a
+      >.
+    </Fragment>
+  </CallToAction>
 </Layout>
