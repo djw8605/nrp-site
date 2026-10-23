@@ -75,7 +75,7 @@ the pod. `gitlab-secrets.json` and the SSH host keys are not part of the tarball
 
 ## Kubernetes integration and agents
 
-The GitLab agent server (KAS) runs in the GitLab pod (`gitlab_kas['enable'] = true` in `base.rb`, on since 2026-10-23).
+The GitLab agent server (KAS) runs in the GitLab pod (`gitlab_kas['enable'] = true` in `base.rb`).
 Agents connect to `wss://gitlab.nrp-nautilus.io/-/kubernetes-agent/` and CI/CD jobs reach them through
 `https://gitlab.nrp-nautilus.io/-/kubernetes-agent/k8s-proxy/`; the pod's nginx serves both paths, and the ingress
 carries the WebSockets. KAS has the same version as GitLab, so it moves with each upgrade; agents should be updated to
