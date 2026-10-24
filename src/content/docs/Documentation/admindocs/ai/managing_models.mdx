@@ -15,37 +15,53 @@ description: How to deploy vLLM/SGLang models and manage the Envoy AI Gateway
 
 [hf-mem](https://pypi.org/project/hf-mem/) is a useful way to determine the total size of weights loaded to the system, and shows an **incomplete** estimate of KV cache requirements (see notes below).
 
-Example (set `HF_TOKEN` after agreeing to the model's license in Hugging Face if a `401 Unauthorized` error shows): `uvx hf-mem --model-id MiniMaxAI/MiniMax-M2.5 --experimental --batch-size 1 --kv-cache-dtype bfloat16`
+Example (set `HF_TOKEN` after agreeing to the model's license in Hugging Face if a `401 Unauthorized` error shows): `uvx hf-mem --model-id MiniMaxAI/MiniMax-M3.1-Flash --experimental --batch-size 1 --kv-cache-dtype bfloat16`
 
 **Example:**
 
 ```
-┌┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬ hf-mem v0.5.1 ┐
+┌┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬┬ hf-mem v0.5.6 ┐
 ├┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┴┤
 │                  INFERENCE MEMORY ESTIMATE FOR                  │
-│           https://hf.co/MiniMaxAI/MiniMax-M2.5 @ main           │
-│              w/ max-model-len=196608, batch-size=1              │
+│        https://hf.co/MiniMaxAI/MiniMax-M3.1-Flash @ main        │
+│             w/ max-model-len=1048576, batch-size=1              │
 ├────────────────┬────────────────────────────────────────────────┤
-│ TOTAL MEMORY   │ 260.82 GiB (228.70B PARAMS + KV CACHE)         │
+│ TOTAL MEMORY   │ 352.93 GiB (246.64B PARAMS + KV CACHE)         │
 │ REQUIREMENTS   │ ██████████████████████████████████████████████ │
 ├────────────────┴────────────────────────────────────────────────┤
-│               MODEL (228.70B PARAMS, 214.32 GiB)                │
+│                MODEL (14.26B PARAMS, 16.50 GiB)                 │
 ├────────────────┬────────────────────────────────────────────────┤
-│ F32            │ 0.23 / 260.82 GiB                              │
-│ 62.65M PARAMS  │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+│ F8_E4M3        │ 9.83 / 232.93 GiB                              │
+│ 10.56B PARAMS  │ ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
 ├────────────────┼────────────────────────────────────────────────┤
-│ BF16           │ 2.29 / 260.82 GiB                              │
-│ 1.23B PARAMS   │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+│ BF16           │ 6.19 / 232.93 GiB                              │
+│ 3.32B PARAMS   │ █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
 ├────────────────┼────────────────────────────────────────────────┤
-│ F8_E4M3        │ 211.79 / 260.82 GiB                            │
-│ 227.41B PARAMS │ █████████████████████████████████████░░░░░░░░░ │
+│ U8             │ 0.31 / 232.93 GiB                              │
+│ 330.01M PARAMS │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├────────────────┼────────────────────────────────────────────────┤
+│ F32            │ 0.17 / 232.93 GiB                              │
+│ 46.34M PARAMS  │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
 ├────────────────┴────────────────────────────────────────────────┤
-│               KV CACHE (196608 TOKENS, 46.50 GiB)               │
+│        128 x EXPERTS (1.82B PARAMS EACH, 1.69 GiB EACH)         │
 ├────────────────┬────────────────────────────────────────────────┤
-│ BF16           │ 46.50 / 260.82 GiB                             │
-│ 196608 TOKENS  │ ████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+│ U8             │ 1.50 / 232.93 GiB                              │
+│ 1.61B PARAMS   │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├────────────────┼────────────────────────────────────────────────┤
+│ F8_E4M3        │ 0.19 / 232.93 GiB                              │
+│ 201.72M PARAMS │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├────────────────┼────────────────────────────────────────────────┤
+│ F32            │ 0.00 / 232.93 GiB                              │
+│ 342 PARAMS     │ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├────────────────┴────────────────────────────────────────────────┤
+│              KV CACHE (1048576 TOKENS, 120.00 GiB)              │
+├────────────────┬────────────────────────────────────────────────┤
+│ BF16           │ 120.00 / 352.93 GiB                            │
+│ 1048576 TOKENS │ ████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
 └────────────────┴────────────────────────────────────────────────┘
 ```
+
+Two caveats show in this output. `hf-mem` counts each packed NVFP4 byte (`U8`) as one parameter, so it reports 246.64B parameters for a 428B-parameter model; read the GiB figures, not the parameter count. And the KV cache estimate (120 GiB for 1,048,576 tokens) is low for this model: the deployment below holds 1,988,864 tokens in 357 GiB of KV cache across eight GPUs, about 188 GiB per million tokens.
 
 **IMPORTANT:** The KV cache estimate is likely inaccurate in many cases, **especially due to models that can take more context by using sliding window attention (SWA)**. Read the Hugging Face description of the model to see whether sliding window attention (SWA) is used within the model.
 
@@ -77,7 +93,7 @@ If you are a namespace administrator reading this manual for your own namespace,
 
 Note that `--enable-request-id-headers --otlp-traces-endpoint <endpoint>`, `OTEL_EXPORTER_OTLP_TRACES_INSECURE` to `true`, and `OTEL_SERVICE_NAME` to the service name are optional and used typically only for the NRP-hosted models. For SGLang, use `--log-requests --log-requests-level 1 --enable-metrics --enable-trace --otlp-traces-endpoint <endpoint>` with `OTEL_EXPORTER_OTLP_TRACES_INSECURE` and `OTEL_SERVICE_NAME`. Moreover, make sure to add `--api-key "${VLLM_API_KEY}"` for SGLang.
 
-The below are the set of example resources required to deploy an LLM model on the `nrp-llm` namespace (similar in the `sdsc-llm` namespace, but check the `StatefulSet` or `Deployment` examples within the namespace for differences):
+The below are the set of example resources required to deploy an LLM model on the `nrp-llm` namespace (similar in the `sdsc-llm` namespace, but check the `StatefulSet` or `Deployment` examples within the namespace for differences). The example serves [MiniMaxAI/MiniMax-M3.1-Flash](https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash) on eight A100 GPUs with `--tensor-parallel-size 4 --pipeline-parallel-size 2`: the model has 4 KV heads (`num_key_value_heads` in `config.json`), so tensor parallelism above 4 would duplicate the KV cache, and pipeline parallelism splits its 60 layers between two groups of four GPUs instead. This gives the full 1,048,576-token context with a `bfloat16` KV cache.
 
 **StatefulSet (Recommended):**
 
@@ -134,8 +150,9 @@ spec:
       containers:
       - args:
         # Refer to the documentation for detailed setup; add `--enable-expert-parallel --enable-ep-weight-filter` in MoE models for better maximum total throughput
+        # The NRP deployment also patches the minimax_m3 reasoning parser before `vllm serve`, so that streamed responses split reasoning from content (vllm-project/vllm#50549); see inference-pool/minimax-vllm-statefulset.yaml in llm-proxy
         - |
-          vllm serve MiniMaxAI/MiniMax-M2.7 --port 5000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --api-server-count 8 --tensor-parallel-size 4 --enable-expert-parallel --enable-ep-weight-filter --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-num-seqs 128 --gpu-memory-utilization 0.95 --max-model-len 204800 --max-num-batched-tokens 8192 --kv-cache-dtype bfloat16 --enable-auto-tool-choice --tool-call-parser minimax_m2 --reasoning-parser minimax_m2 --compilation-config '{"mode":3,"pass_config":{"fuse_minimax_qk_norm":true}}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
+          vllm serve MiniMaxAI/MiniMax-M3.1-Flash --port 5000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --api-server-count 8 --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --block-size 128 --disable-hybrid-kv-cache-manager --max-num-seqs 64 --gpu-memory-utilization 0.955 --max-model-len 1048576 --max-num-batched-tokens 8192 --kv-cache-dtype bfloat16 --mm-processor-cache-gb 8 --mm-processor-cache-type shm --enable-auto-tool-choice --tool-call-parser minimax_m3 --reasoning-parser minimax_m3 --default-chat-template-kwargs '{"reasoning_effort":"max"}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
         command:
         - bash
         - -c
@@ -149,6 +166,9 @@ spec:
         # Add environment variables when the Hugging Face or vLLM documentation specifies as beneficial
         #- name: SAFETENSORS_FAST_GPU
         #  value: "1"
+        # Pipeline parallelism can take minutes to set up its pipelines after startup (see Pipeline Parallelism)
+        - name: VLLM_RPC_TIMEOUT
+          value: "1200000"
         - name: OTEL_EXPORTER_OTLP_TRACES_INSECURE
           value: "true"
         - name: OTEL_SERVICE_NAME
@@ -157,7 +177,7 @@ spec:
         - configMapRef:
             # Includes `HF_TOKEN` and `VLLM_API_KEY`; default configMap for nrp-llm; refer to other models in the namespace for sdsc-llm
             name: qwen-vllm-inference-config
-        # Select the latest release version (https://hub.docker.com/u/vllm), or use nightly container commits if recent commit fixes model or tool calling (defaults to CUDA 13, use `cu129-` images for CUDA 12)
+        # Select the latest release version (https://hub.docker.com/u/vllm), or use nightly container commits if recent commit fixes model or tool calling (defaults to CUDA 13, use `cu129-` images for CUDA 12); a model that no release supports yet may need its model-specific tag, e.g. `minimax-m31-flash` for MiniMax-M3.1-Flash, pinned by digest
         image: vllm/vllm-openai:<v0.xx.xx_or_nightly-commit_hash>
         imagePullPolicy: Always
         name: minimax-vllm-inference
@@ -168,18 +188,18 @@ spec:
         resources:
           limits:
             # Burstable Threads = 2 * (1 + Number of GPUs + API Server Count (Minimum 1) + Data Parallelism Count (Minimum 1) + (1 if Data Parallelism Count > 1 else 0)); Set maximum possible if offloading to CPU RAM
-            cpu: "28"
+            cpu: "36"
             # At least the model size
             memory: 360Gi
             # VRAM >= Model weight size in https://pypi.org/project/hf-mem/ + KV cache without CPU offload
-            nvidia.com/a100: "4"
+            nvidia.com/a100: "8"
           requests:
             # Minimum Threads = 1 + Number of GPUs + API Server Count (Minimum 1) + Data Parallelism Count (Minimum 1) + (1 if Data Parallelism Count > 1 else 0)); Set maximum possible if offloading to CPU RAM
-            cpu: "14"
+            cpu: "18"
             # Around half of the model size or whatever lesser amount the intended node can fit; more than half for multimodal models
             memory: 180Gi
             # VRAM >= Model weight size in https://pypi.org/project/hf-mem/ + KV cache without CPU offload
-            nvidia.com/a100: "4"
+            nvidia.com/a100: "8"
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -190,7 +210,7 @@ spec:
         - mountPath: /dev/shm
           name: shm
         - mountPath: /workspace/.cache
-          name: minimax-inference-volume
+          name: minimax-inference-cache
           subPath: cache
         startupProbe:
           httpGet:
@@ -240,7 +260,7 @@ spec:
   - apiVersion: v1
     kind: PersistentVolumeClaim
     metadata:
-      name: minimax-inference-volume
+      name: minimax-inference-cache
     spec:
       accessModes:
       - ReadWriteOnce
@@ -561,9 +581,9 @@ If using NVIDIA NIM, refer to the [Multi-LLM NIM](https://docs.nvidia.com/nim/la
 
 RoPE (Rotary Position Embedding) allows expanding the context size beyond the default allowed by the model. For smaller factors (`max_position_embeddings / original_max_position_embeddings`), `dynamic` RoPE can be used. For larger factors, `yarn` RoPE could also be used, if the model supports this method. **Note that if there are separate instructions from the model, those instructions are prioritized**, and the format of `--hf-overrides` depends on the model's `config.json` file. Set `VLLM_ALLOW_LONG_MAX_MODEL_LEN` to `1` after adding the RoPE scaling configuration.
 
-Example for [MiniMaxAI/MiniMax-M2.5](set `VLLM_ALLOW_LONG_MAX_MODEL_LEN` to `1`, https://huggingface.co/MiniMaxAI/MiniMax-M2.5): `--max-model-len 262144 --hf-overrides '{"rope_scaling": {"type": "dynamic", "factor": 1.5, "original_max_position_embeddings": 196608}}'`
+Example for [Qwen/Qwen3.8-Flash-Next-FP8](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8) (set `VLLM_ALLOW_LONG_MAX_MODEL_LEN` to `1`), which is 262,144 tokens natively and YaRN-extended four times: `--max-model-len 1000000 --hf-overrides '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}'`
 
-Example for [Qwen/Qwen3.5-397B-A17B-FP8](set `VLLM_ALLOW_LONG_MAX_MODEL_LEN` to `1`, https://huggingface.co/Qwen/Qwen3.5-397B-A17B-FP8): `--max-model-len 1010000 --hf-overrides '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}'`
+Models with a native window as large as needed do not need RoPE scaling at all: [MiniMaxAI/MiniMax-M3.1-Flash](https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash) sets `max_position_embeddings` to 1048576 in `config.json`, so `--max-model-len 1048576` works without `--hf-overrides`.
 
 ### Miscellaneous Advice
 
@@ -667,7 +687,7 @@ Expert parallelism load balancer (EPLB) is a load balancing technique to balance
 
 Decode context parallelism (`--decode-context-parallel-size`) is not needed in tensor parallelism when the model is not a multi-head latent attention (MLA) model **AND** `num_key_value_heads` in `config.json` is larger than or equal to `--tensor-parallel-size`, because each `num_key_value_heads` is distributed to each GPU. However, when `num_key_value_heads` becomes smaller than `--tensor-parallel-size` or when multi-head latent attention (MLA) models are used, you should use decode context parallelism (`--decode-context-parallel-size`) so that the product (multiplication) of `num_key_value_heads` (which is always `1` when MLA models are used regardless of `config.json`) and `--decode-context-parallel-size` becomes `--tensor-parallel-size`.
 
-**NOTE**: Many LLM models have over 16 to 128 `num_key_value_heads`, but recently, models such as Qwen3.5 or GLM-4.7 only have 2-8 `num_key_value_heads`, which indicates that decode context parallelism should be used if available. Decode context parallelism should always be used for multi-head latent attention (MLA) models when available because where the KV cache is compressed into a lower-dimensional latent space, and the number of KV heads visible to the LLM engine (vLLM) decreases to `1` (especially in the DeepSeek series and derived models such as GLM-5, both sparse MLA). Therefore, `num_key_value_heads` in `config.json` larger than `--tensor-parallel-size` **does not** always mean that there won't be any duplicated KV cache, and any models using multi-head latent attention (MLA) should assume `num_key_value_heads` as being 1. The `use_mla` property in [`vllm/config/model.py`](https://github.com/vllm-project/vllm/blob/main/vllm/config/model.py) decides which model uses MLA.
+**NOTE**: Many LLM models have over 16 to 128 `num_key_value_heads`, but recently, models such as Qwen3.8-Flash-Next (2) or MiniMax-M3.1-Flash (4) only have 2-8 `num_key_value_heads`, which indicates that decode context parallelism should be used if available. Decode context parallelism should always be used for multi-head latent attention (MLA) models when available because where the KV cache is compressed into a lower-dimensional latent space, and the number of KV heads visible to the LLM engine (vLLM) decreases to `1` (especially in the DeepSeek series and derived models such as GLM-5, both sparse MLA). Therefore, `num_key_value_heads` in `config.json` larger than `--tensor-parallel-size` **does not** always mean that there won't be any duplicated KV cache, and any models using multi-head latent attention (MLA) should assume `num_key_value_heads` as being 1. The `use_mla` property in [`vllm/config/model.py`](https://github.com/vllm-project/vllm/blob/main/vllm/config/model.py) decides which model uses MLA.
 
 Prefill context parallelism (`--prefill-context-parallel-size`) deduplicates KV cache but duplicates model weights, thus being mostly ineffective for conserving VRAM for model weights, but may have purposes for ultra-large-context models. Other types of context parallelism methods for ultra-large-context such as Helix parallelism, which shards the KV cache further beyond the constraints of decode context parallelism, are gaining attention.
 
@@ -681,7 +701,7 @@ Prefill context parallelism (`--prefill-context-parallel-size`) deduplicates KV 
 
 Combining pipeline parallelism (`--pipeline-parallel-size`) with tensor parallelism (`--tensor-parallel-size`) is an acceptable solution that works with unconventional GPU counts (not in powers of two), or when errors such as `Error with hidden/intermediate/block/... size division / Worker failed with error 'Invalid thread config', etc.` occur. An example is using 6 GPUs through `--tensor-parallel-size 2 --pipeline-parallel-size 3`, 8 GPUs using `--tensor-parallel-size 2 --pipeline-parallel-size 4`, or `--tensor-parallel-size 4 --pipeline-parallel-size 2`, due to pipeline parallelism tolerating uneven splits of layers.
 
-Moreover, pipeline parallelism is an acceptable method for deduplicating KV cache when specific models do not have decode context parallelism supported, where `--tensor-parallel-size` is only set until the `num_key_value_heads` in `config.json`, and using `--pipeline-parallel-size` to shard both the model weights and KV cache further within a single node. For example, in [Qwen/Qwen3.5-397B-A17B-FP8](https://huggingface.co/Qwen/Qwen3.5-397B-A17B-FP8), `num_key_value_heads` is `2` within `config.json` and the model is not multi-head latent attention (MLA). In this case, we can use `--tensor-parallel-size 2` so that `--tensor-parallel-size` is not larger than `num_key_value_heads`, and use `--pipeline-parallel-size 2` to load the model weights and shard the KV cache without duplication into a multiplied total of four GPUs. For multi-head latent attention (MLA) models, always assume that `num_key_value_heads` is `1`, regardless of the value specified in `config.json`.
+Moreover, pipeline parallelism is an acceptable method for deduplicating KV cache when specific models do not have decode context parallelism supported, where `--tensor-parallel-size` is only set until the `num_key_value_heads` in `config.json`, and using `--pipeline-parallel-size` to shard both the model weights and KV cache further within a single node. For example, in [MiniMaxAI/MiniMax-M3.1-Flash](https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash), `num_key_value_heads` is `4` within `config.json` and the model is not multi-head latent attention (MLA). In this case, we can use `--tensor-parallel-size 4` so that `--tensor-parallel-size` is not larger than `num_key_value_heads`, and use `--pipeline-parallel-size 2` to load the model weights and shard the KV cache without duplication into a multiplied total of eight GPUs, as the [Core instructions](#core-instructions) example does. For multi-head latent attention (MLA) models, always assume that `num_key_value_heads` is `1`, regardless of the value specified in `config.json`.
 
 However, pipeline parallelism has some non-negligible VRAM overhead and may lead to suboptimal performance. But on contrary, pipeline parallelism using GPUs inside a single node **that lacks** high-performance interconnects (e.g., NVLink/XGMI) or utilizing consumer GPUs **without** P2P communication may lead to better performance than on tensor parallelism. This may be the case especially in consumer GPUs without HBM memory, but not necessarily professional (e.g., Quadro, RTX Pro) GPUs, and most likely not in datacenter (e.g., A100, H200, B100) GPUs.
 
