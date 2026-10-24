@@ -23,7 +23,7 @@ sortOrder: 20
 summary: Compact Qwen3.8 — multimodal, agentic, low-latency.
 strengths:
   - Multimodal (image + video) at a fraction of qwen3's GPU cost
-  - Large agentic gains over Qwen3.6 — Terminal Bench 2.1 63.4 → 73.0, SWE-bench Pro 53.5 → 61.7, OSWorld-Verified 63.9 → 84.3
+  - Strong agentic results for its size — Qwen reports Terminal Bench 2.1 73.0, SWE-bench Pro 61.7, and OSWorld-Verified 84.3
   - 1M context (262K native, YaRN-extended) for whole-repo or long-doc work
   - Reasoning depth is tunable per request with reasoning_effort (low, medium, xhigh)
   - Thinking from earlier turns is preserved by default, which keeps agents consistent and improves prefix-cache reuse

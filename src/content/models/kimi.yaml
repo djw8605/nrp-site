@@ -25,8 +25,8 @@ strengths:
   - Native Int4 weight keeps memory cost manageable at 1T params
 weaknesses:
   - Evaluating — availability and config may shift
-  - Largest active-parameter and total-parameter MoE in the catalog; GPU-intensive and slower
-  - No reasoning toggle (reasoning is implicit in the model behavior)
+  - Largest MoE in the catalog (1T total, 32B active); GPU-intensive and slower
+  - Thinking is always on — the model forces it, and there is no toggle
 bestFor:
   - Agentic coding (Claude Code, Kimi CLI, Crush)
   - Large-repo code understanding

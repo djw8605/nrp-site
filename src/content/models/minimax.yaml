@@ -21,7 +21,7 @@ toolCallingDocsUrl: https://recipes.vllm.ai/MiniMaxAI/MiniMax-M3.1-Flash
 sortOrder: 90
 summary: MiniMax's 428B MoE with sparse attention in every layer — image and video input and a full million-token context window.
 strengths:
-  - Artificial Analysis Intelligence Index of 43
+  - Artificial Analysis Intelligence Index of 42.7
   - 1M context for whole-repository and long-document work
   - Image and video input — screenshots, figures, scanned pages, and short clips
   - Only 23B parameters active per token, with sparse attention keeping long prompts affordable

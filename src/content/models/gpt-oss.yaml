@@ -23,7 +23,7 @@ strengths:
   - High throughput and low per-token cost optimizes high-concurrency batch use
 weaknesses:
   - Text-only — no vision or video input
-  - Smaller 128K context compared to Qwen and Kimi models
+  - 128K context, far below the 1M windows of qwen3, qwen3-small, glm-5, deepseek-v4-flash, and minimax
 bestFor:
   - General-purpose chat and assistants
   - Agentic tool-using workflows
