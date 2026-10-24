@@ -263,11 +263,6 @@ var chatboxConfigTemplate = {
 				contextWindow: 262144
 			},
 			{
-				modelId: "kimi",
-				capabilities: ["reasoning", "vision", "tool_use"],
-				contextWindow: 131072
-			},
-			{
 				modelId: "glm-5",
 				capabilities: ["reasoning", "tool_use"],
 				contextWindow: 1048576
