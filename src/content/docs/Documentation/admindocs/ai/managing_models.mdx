@@ -526,7 +526,7 @@ spec:
 
 1. Read individual instructions for each model (both from Hugging Face and vLLM/SGLang) carefully, and also check deployment configurations from other models. The recommended number of CPU threads for `requests:` is `Minimum Threads = 1 + Number of GPUs + API Server Count (Minimum 1) + Data Parallelism Count (Minimum 1) + (1 if Data Parallelism Count > 1 else 0))`, and for `limits:` is `Burstable Threads = 2 * (1 + Number of GPUs + API Server Count (Minimum 1) + Data Parallelism Count (Minimum 1) + (1 if Data Parallelism Count > 1 else 0))`; read below for API Server Count (`--api-server-count`) and Data Parallelism Count (`--data-parallel-size`). However, set **CPU thread counts to the maximum possible if offloading to CPU RAM**. The recommended RAM size is `request: [slightly over half of total loaded model size]`, `limit: [slightly over total loaded model size]`, where more is required for multimodal models.
 2. Tune `--gpu-memory-utilization` to ideally fit enough KV cache that is larger than `--max-model-len`, but with enough space for CUDA graphs to be built. This is typically calculated outside `--gpu-memory-utilization`, so if the CUDA graph build stage errors with not enough memory, `--gpu-memory-utilization` has to be lowered. Moreover, some multimodal models may also consume more memory outside `--gpu-memory-utilization` for certain reasons. If there is an error about insufficient KV cache, `--gpu-memory-utilization` has to be increased, or if both errors occur, consult the next step.
-3. Moreover, note that if the `num_key_value_heads` in `config.json` is lower than the `--tensor-parallel-size` (typically the number of GPUs in a simple configuration), KV cache is duplicated, reducing the context width available from vLLM. In multi-head latent attention (MLA) models like DeepSeek or Kimi, `num_key_value_heads` is always considered `1` even if `config.json` says otherwise. An initial solution is deduplicating the KV cache by: (1) only increasing `--tensor-parallel-size` until `num_key_value_heads`, then use `--pipeline-parallel-size` for the rest of the GPUs required to load the weights (read the **Pipeline Parallelism** section when using more than `--pipeline-parallel-size 1`.), or (2) to use Context Parallelism (`--decode-context-parallel-size`) so that the product (multiplication) of `--decode-context-parallel-size` and `num_key_value_heads` equals `--tensor-parallel-size`, especially in multi-head latent attention (MLA) models such as DeepSeek and Kimi families. Consult the detailed dedicated instructions for various types of parallelism below.
+3. Moreover, note that if the `num_key_value_heads` in `config.json` is lower than the `--tensor-parallel-size` (typically the number of GPUs in a simple configuration), KV cache is duplicated, reducing the context width available from vLLM. In multi-head latent attention (MLA) models like DeepSeek or GLM-5, `num_key_value_heads` is always considered `1` even if `config.json` says otherwise (GLM-5.3's says `64`). An initial solution is deduplicating the KV cache by: (1) only increasing `--tensor-parallel-size` until `num_key_value_heads`, then use `--pipeline-parallel-size` for the rest of the GPUs required to load the weights (read the **Pipeline Parallelism** section when using more than `--pipeline-parallel-size 1`.), or (2) to use Context Parallelism (`--decode-context-parallel-size`) so that the product (multiplication) of `--decode-context-parallel-size` and `num_key_value_heads` equals `--tensor-parallel-size`, especially in multi-head latent attention (MLA) models such as the DeepSeek and GLM-5 families. Consult the detailed dedicated instructions for various types of parallelism below.
 4. Do not use `--enforce-eager` unless absolutely necessary, as this cuts the token throughput into 1/4 to 1/6 in many cases. CUDA graphs lead to a substantial performance benefit. Using this should only happen if other efforts below have failed to achieve the designed context length of the model. An alternative is to use `--compilation-config "{\"cudagraph_mode\": \"PIECEWISE\"}"`, as this argument retains some level of CUDA graph capability while conserving VRAM, but the conservation is likely about half to one GB, and has visible token throughput sacrifices.
 5. Tune `--max-num-seqs` first, before modifying the maximum context length (`--max-model-len`) anywhere below the full context. The initial priority is always to achieve the designed full context length of the model, so tune other parameters before changing `--max-model-len`. The `--mm-encoder-tp-mode`, `--mm-processor-cache-type` (typically set to `shm` in more than one GPU), and `--mm-processor-cache-gb` arguments (only set to `0` when the CPU RAM is insufficient; a very rare situation, and multimodal inputs are mostly unique and non-repeating) may also be relevant for some multimodal models.
 6. Test that the model works when a large part of the KV cache has been filled through the prompts. Some models may have volatile VRAM consumption during runtime and may get out-of-memory errors even after successful initialization.
@@ -667,7 +667,7 @@ Expert parallelism load balancer (EPLB) is a load balancing technique to balance
 
 Decode context parallelism (`--decode-context-parallel-size`) is not needed in tensor parallelism when the model is not a multi-head latent attention (MLA) model **AND** `num_key_value_heads` in `config.json` is larger than or equal to `--tensor-parallel-size`, because each `num_key_value_heads` is distributed to each GPU. However, when `num_key_value_heads` becomes smaller than `--tensor-parallel-size` or when multi-head latent attention (MLA) models are used, you should use decode context parallelism (`--decode-context-parallel-size`) so that the product (multiplication) of `num_key_value_heads` (which is always `1` when MLA models are used regardless of `config.json`) and `--decode-context-parallel-size` becomes `--tensor-parallel-size`.
 
-**NOTE**: Many LLM models have over 16 to 128 `num_key_value_heads`, but recently, models such as Qwen3.5 or GLM-4.7 only have 2-8 `num_key_value_heads`, which indicates that decode context parallelism should be used if available. Decode context parallelism should always be used for multi-head latent attention (MLA) models when available because where the KV cache is compressed into a lower-dimensional latent space, and the number of KV heads visible to the LLM engine (vLLM) decreases to `1` (especially in DeepSeek-V3/R1 series and derived models such as Kimi-K2 or GLM-5). Therefore, `num_key_value_heads` in `config.json` larger than `--tensor-parallel-size` **does not** always mean that there won't be any duplicated KV cache, and any models using multi-head latent attention (MLA) should assume `num_key_value_heads` as being 1. The `use_mla` property in [`vllm/config/model.py`](https://github.com/vllm-project/vllm/blob/main/vllm/config/model.py) decides which model uses MLA.
+**NOTE**: Many LLM models have over 16 to 128 `num_key_value_heads`, but recently, models such as Qwen3.5 or GLM-4.7 only have 2-8 `num_key_value_heads`, which indicates that decode context parallelism should be used if available. Decode context parallelism should always be used for multi-head latent attention (MLA) models when available because where the KV cache is compressed into a lower-dimensional latent space, and the number of KV heads visible to the LLM engine (vLLM) decreases to `1` (especially in the DeepSeek series and derived models such as GLM-5). Therefore, `num_key_value_heads` in `config.json` larger than `--tensor-parallel-size` **does not** always mean that there won't be any duplicated KV cache, and any models using multi-head latent attention (MLA) should assume `num_key_value_heads` as being 1. The `use_mla` property in [`vllm/config/model.py`](https://github.com/vllm-project/vllm/blob/main/vllm/config/model.py) decides which model uses MLA.
 
 Prefill context parallelism (`--prefill-context-parallel-size`) deduplicates KV cache but duplicates model weights, thus being mostly ineffective for conserving VRAM for model weights, but may have purposes for ultra-large-context models. Other types of context parallelism methods for ultra-large-context such as Helix parallelism, which shards the KV cache further beyond the constraints of decode context parallelism, are gaining attention.
 
@@ -713,15 +713,32 @@ External load balancing using expert parallelism load balancers (EPLB) through a
 
 #### Combining Everything Together
 
-Model parallelism can work in multiple dimensions. For example, a production deployment can use all of the above model parallelism methods.
+Model parallelism can work in multiple dimensions. For example, a production deployment can combine several of the above model parallelism methods.
 
-Example ([moonshotai/Kimi-K2.6](https://huggingface.co/moonshotai/Kimi-K2.6)):
+Example ([deepseek-ai/DeepSeek-V4.1-Flash-1017](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017), served as `deepseek-v4-flash`):
 
-Kimi-K2.6 (`KimiK25ForConditionalGeneration` and `DeepseekV3ForCausalLM`) is a Multi-Latent Attention (MLA) model (like DeepSeek-V3.1).
+DeepSeek-V4.1-Flash-1017 (`DeepseekV41ForCausalLM`) is a sparse multi-head latent attention (MLA) Mixture of Experts (MoE) model with 40 layers, FP8 weights with FP4 experts, Engram n-gram embedding tables, and a 1,048,576-token context window. Its `config.json` sets `num_key_value_heads` to `1`, the single latent KV head of an MLA model.
 
-To use two nodes for this model, we can use something similar to `--tensor-parallel-size 4 --decode-context-parallel-size 4 --pipeline-parallel-size 2` to make two instances (Pods) of vLLM and deploy two 4x RTX PRO 6000 Blackwell GPU Pods, while properly sharding the KV cache. This is the default configuration for an instance of the model, without duplication through data parallelism.
+It runs as one vLLM instance across two 4x H100 (80 GB) nodes with `--tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter`: tensor parallelism inside each node, where the all-reduces stay on NVLink, pipeline parallelism between the nodes, where only the activations at the stage boundary cross the 25 GbE TCP link, and expert parallelism spreading whole expert layers over the four GPUs of each stage. This is the default configuration for one instance of the model, without duplication through data parallelism. The other layouts were measured on the same hardware first:
 
-Both StatefulSets start `vllm serve` through the multi-node supervisor described in [Keeping a multi-node pair recoverable](#keeping-a-multi-node-pair-recoverable) below, so that a restart on either side restarts the pair together; create its ConfigMap first. For more than one worker, raise the worker StatefulSet's `replicas` and `--nnodes`, and add one `--peer` per worker pod to the head's supervisor line.
+- **One node (TP4) does not reach the full context.** The weights take 71.94 GiB per GPU, and memory profiling then runs out of memory on a 4.03 GiB FlashMLA prefill workspace, which grows with `--max-model-len`, before any KV cache is sized. Decode context parallelism (`--decode-context-parallel-size`) shards the KV cache, not this workspace, so it does not help here.
+- **Tensor parallelism across both nodes (TP8) is too slow.** Every all-reduce then crosses 25 GbE TCP, and a TP8 trial on these nodes decoded at 23-28 tokens/s for a single request, against 111.6 tokens/s for PP2 x TP4.
+
+With PP2 x TP4 the first stage holds 26.35 GiB and the second about 47 GiB of weights per GPU. Within a stage, tensor parallelism duplicates the single latent KV head on all four GPUs, while pipeline parallelism splits the KV cache by layer between the stages. With `--kv-cache-dtype fp8` and `--gpu-memory-utilization 0.85`, the pool holds 6,615,756 tokens, 6.3 times the full context. `--engram-config '{"cpu_offload":true}'` keeps the Engram tables in pinned host memory instead of VRAM.
+
+Three settings this layout needs:
+
+- **`VLLM_PP_LAYER_PARTITION=14,26`.** The even 20/20 split fails on this model: the second stage would start exactly at the decoder-replay layers, its first layer range would be empty, and vLLM asserts in `_run_layers`. 14/26 is one of the splits benchmarked upstream ([vllm-project/vllm#63106](https://github.com/vllm-project/vllm/pull/63106)). The partition must add up to `num_hidden_layers` (40).
+- **No `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`.** Each tensor-parallel group sits inside one node, so vLLM's custom all-reduce is on, and it fails (`custom_all_reduce.cuh:164 invalid argument`) on expandable-segment memory. Use `--disable-custom-all-reduce` if expandable segments are ever needed.
+- **`--gpu-memory-utilization 0.85`, not higher.** At 0.92 the first real request died on a 512 MiB allocation (`_fused_qnorm_rope_kv_insert`) that memory profiling does not reserve. The KV cache pool is large enough at 0.85.
+
+Both StatefulSets start `vllm serve` through the multi-node supervisor described in [Keeping a multi-node pair recoverable](#keeping-a-multi-node-pair-recoverable) below, so that a restart on either side restarts the pair together; create its ConfigMap first. For more than one worker, raise the worker StatefulSet's `replicas` and `--nnodes`, and add one `--peer` per worker pod to the head's supervisor line. Other parts of the manifest:
+
+- **`updateStrategy: OnDelete`.** Loading takes 25-30 minutes, so a template change (for example adding the pool label) should not restart the pair by itself. Delete the pods to roll it; the supervisor restarts the pair together.
+- **Only the head joins the InferencePool.** The head carries `service-group: deepseek-v4-flash-h100`, the selector of `InferencePool/deepseek-v4-flash-h100`, and `component: llm`. The worker serves no API, so it carries neither label and stays out of the pool and the ServiceMonitor.
+- **The head and the worker never share a node** (`podAntiAffinity` on `kubernetes.io/hostname`), since each needs all four GPUs of a node.
+- **Pre-filled claims.** Each pod mounts an existing `rook-ceph-block` claim by name, filled with the checkpoint before the first start, rather than a `volumeClaimTemplate`. `--prepare` still runs `hf download` on every start and returns quickly when the files are present.
+- **The second `--served-model-name`** is a compatibility alias for clients that still send it.
 
 Example Configuration (do not use `--mm-processor-cache-type shm` in multi-node):
 
@@ -732,83 +749,60 @@ Example Configuration (do not use `--mm-processor-cache-type shm` in multi-node)
 apiVersion: v1
 kind: Service
 metadata:
-  name: kimi-bw-vllm-inference
-  namespace: nrp-llm
   labels:
-    component: llm
-spec:
-  # Standard service to expose the API strictly pointing to the Head Node
-  type: ClusterIP
-  selector:
-    # Explicitly only targets the head node
-    app: kimi-bw-vllm-head
-  ports:
-  - name: http
-    port: 5000
-    targetPort: 5000
-    protocol: TCP
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: kimi-bw-vllm-master
+    group: deepseek-v41-flash-vllm
+  name: deepseek-v41-flash-vllm-master
   namespace: nrp-llm
-  labels:
-    group: kimi-bw-vllm
 spec:
-  # Headless service for internal StatefulSet pod DNS resolution.
-  # publishNotReadyAddresses: the pods must find each other long before either is Ready.
+  # Headless: stable per-pod DNS for the rendezvous. publishNotReadyAddresses,
+  # because the pods must find each other long before either is Ready.
   clusterIP: None
   publishNotReadyAddresses: true
-  selector:
-    # Selects both head and worker pods for internal communication
-    group: kimi-bw-vllm
   ports:
   - name: master
     port: 29501
     targetPort: 29501
-    protocol: TCP
   - name: supervisor
     port: 29502
     targetPort: 29502
-    protocol: TCP
+  selector:
+    group: deepseek-v41-flash-vllm
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: kimi-bw-vllm-inference
+  name: deepseek-v41-flash-vllm
   namespace: nrp-llm
 spec:
   podSelector:
     matchLabels:
-      group: kimi-bw-vllm
+      group: deepseek-v41-flash-vllm
   policyTypes:
   - Ingress
   ingress:
-  # The rendezvous store, NCCL and the ZMQ queues have no authentication:
-  # allow all traffic, but only if it comes from other pods of the group
+  # The rendezvous store, NCCL and the ZMQ queues have no authentication: only
+  # the group's own pods may reach them.
   - from:
     - podSelector:
         matchLabels:
-          group: kimi-bw-vllm
-  # Allow API access (Port 5000) and the supervisor's read-only state (Port 29502) from anywhere
+          group: deepseek-v41-flash-vllm
+  # API, metrics and probes on :8000; the supervisor's read-only state on :29502.
   - ports:
-    - protocol: TCP
-      port: 5000
-    - protocol: TCP
-      port: 29502
+    - port: 8000
+      protocol: TCP
+    - port: 29502
+      protocol: TCP
 ---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   labels:
-    app: kimi-bw-vllm-head
-    group: kimi-bw-vllm
+    app: deepseek-v41-flash-vllm-inference
     component: llm
-  name: kimi-bw-vllm-head
+    group: deepseek-v41-flash-vllm
+  name: deepseek-v41-flash-vllm-inference
   namespace: nrp-llm
 spec:
-  serviceName: kimi-bw-vllm-master
   persistentVolumeClaimRetentionPolicy:
     whenDeleted: Retain
     whenScaled: Retain
@@ -816,242 +810,178 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      app: kimi-bw-vllm-head
+      app: deepseek-v41-flash-vllm-inference
+  serviceName: deepseek-v41-flash-vllm-master
   template:
     metadata:
       labels:
-        app: kimi-bw-vllm-head
-        group: kimi-bw-vllm
+        app: deepseek-v41-flash-vllm-inference
         component: llm
+        group: deepseek-v41-flash-vllm
+        # Membership in InferencePool/deepseek-v4-flash-h100 (the head only).
+        service-group: deepseek-v4-flash-h100
     spec:
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
             - matchExpressions:
-              - key: nvidia.com/cuda.driver.major
-                operator: Gt
-                values:
-                - "575"
-              - key: nvidia.com/gpu.memory
-                operator: Gt
-                values:
-                - "80000"
               - key: nvidia.com/gpu.product
                 operator: In
                 values:
-                - NVIDIA-RTX-PRO-6000-Blackwell-Max-Q-Workstation-Edition
-        podAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            podAffinityTerm:
-              labelSelector:
-                matchExpressions:
-                - key: group
-                  operator: In
-                  values:
-                  - kimi-bw-vllm
-              topologyKey: kubernetes.io/hostname
+                - NVIDIA-H100-80GB-HBM3
+              - key: topology.kubernetes.io/zone
+                operator: In
+                values:
+                - ucsd-sdsc-expanse
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                group: deepseek-v41-flash-vllm
+            topologyKey: kubernetes.io/hostname
       containers:
       - args:
         - |
-          SVC=kimi-bw-vllm-master.nrp-llm.svc.cluster.local
-          MASTER_ADDR=kimi-bw-vllm-head-0.$SVC
-
-          # The supervisor downloads the checkpoint first (--prepare), waits until the
-          # worker has joined this start, then runs vLLM and restarts the pair together
-          # if either side restarts; see "Keeping a multi-node pair recoverable".
+          SVC=deepseek-v41-flash-vllm-master.nrp-llm.svc.cluster.local
+          MASTER_ADDR=deepseek-v41-flash-vllm-inference-0.$SVC
           exec python3 /opt/multinode/multinode_supervisor.py --role head \
-            --peer kimi-bw-vllm-worker-0.$SVC \
-            --prepare 'hf download moonshotai/Kimi-K2.6 --cache-dir /workspace/.cache/huggingface/hub' \
-            -- vllm serve \
-            moonshotai/Kimi-K2.6 \
-            --port 5000 \
-            --host 0.0.0.0 \
-            --download-dir /workspace/.cache/huggingface/hub \
-            --tensor-parallel-size 4 \
-            --enable-expert-parallel \
-            --enable-ep-weight-filter \
-            --decode-context-parallel-size 4 \
-            --pipeline-parallel-size 2 \
-            --nnodes 2 \
-            --node-rank 0 \
-            --master-addr $MASTER_ADDR \
-            --master-port 29501 \
-            --api-server-count 8 \
-            --trust-remote-code \
-            --enable-chunked-prefill \
-            --enable-prefix-caching \
-            --max-num-seqs 64 \
-            --gpu-memory-utilization 0.9 \
-            --max-model-len 262144 \
-            --max-num-batched-tokens 8192 \
-            --kv-cache-dtype bfloat16 \
-            --enable-auto-tool-choice \
-            --tool-call-parser kimi_k2 \
-            --reasoning-parser kimi_k2 \
-            --mm-processor-cache-gb 8 \
-            --mm-encoder-tp-mode data \
-            --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
+            --peer deepseek-v41-flash-vllm-worker-0.$SVC \
+            --prepare 'hf download deepseek-ai/DeepSeek-V4.1-Flash-1017 --cache-dir /workspace/.cache/huggingface/hub' \
+            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1017 deepseek-ai/DeepSeek-V4-Flash-Vision-Exp --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank 0 --master-addr $MASTER_ADDR --master-port 29501 --api-server-count 8 --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 256 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
         command:
         - bash
         - -c
         env:
-        # Required to allow the engine to initialize large models
+        - name: VLLM_USE_V2_MODEL_RUNNER
+          value: '1'
+        - name: VLLM_PP_LAYER_PARTITION
+          value: '14,26'
         - name: VLLM_ENGINE_READY_TIMEOUT_S
-          value: "86400"
-        # PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True can help with CUDA memory
-        # errors, but with a tensor-parallel group inside one node it needs
-        # --disable-custom-all-reduce too: vLLM's custom all-reduce cannot register
-        # expandable-segment memory for CUDA graphs ("invalid argument").
-        #- name: PYTORCH_CUDA_ALLOC_CONF
-        #  value: "expandable_segments:True"
-        - name: NCCL_DEBUG
-          value: "WARN"
-        # Cross-node traffic is TCP over eth0 when the pod has no RDMA devices.
+          value: '86400'
+        # Cross-node traffic is TCP over eth0 (25 GbE, no RDMA device in the pod).
         # Pods are dual-stack; pin NCCL to IPv4 so both nodes pick the same family.
+        # Gloo is left on its default, the pod hostname, which resolves to the pod's
+        # IPv6 address first: GLOO_SOCKET_IFNAME=eth0 made each cross-node gloo
+        # rendezvous take ~6 s instead of ~0.5 s.
         - name: NCCL_SOCKET_IFNAME
-          value: "eth0"
+          value: eth0
         - name: NCCL_SOCKET_FAMILY
-          value: "AF_INET"
+          value: AF_INET
         - name: NCCL_IB_DISABLE
-          value: "1"
-        # NCCL 2.30 binds NVLS multicast memory, which the containers cannot do
+          value: '1'
+        # NCCL 2.30.7 binds NVLS multicast memory, which NRP containers cannot do
+        # (no fabric capability: /dev/nvidia-caps is empty). Without this the
+        # communicator init hangs across nodes.
         - name: NCCL_NVLS_ENABLE
-          value: "0"
+          value: '0'
+        - name: NCCL_DEBUG
+          value: WARN
         - name: HF_HUB_DISABLE_PROGRESS_BARS
-          value: "1"
+          value: '1'
         - name: OTEL_EXPORTER_OTLP_TRACES_INSECURE
-          value: "true"
+          value: 'true'
         - name: OTEL_SERVICE_NAME
-          value: kimi-bw-vllm-inference
+          value: deepseek-v41-flash-vllm-inference
         envFrom:
         - configMapRef:
             name: qwen-vllm-inference-config
-        image: vllm/vllm-openai:<v0.xx.xx_or_nightly-digest>
-        imagePullPolicy: Always
-        # Matches the Service name, as the status page requires
-        name: kimi-bw-vllm-inference
+        image: vllm/vllm-openai@sha256:1440cb63fac5fa19040c295fcd5c6e6d551a506aa72a68fe3425cfd6ef8cf4b8
+        imagePullPolicy: IfNotPresent
+        # Equal to the Service name in vllm-services.yaml: the status page keys on
+        # namespace/container.
+        name: deepseek-v41-flash-vllm-inference
         ports:
-        - containerPort: 5000
+        - containerPort: 8000
           name: http
-          protocol: TCP
         - containerPort: 29501
           name: master
-          protocol: TCP
         - containerPort: 29502
           name: supervisor
-          protocol: TCP
-        resources:
-          limits:
-            cpu: "28"
-            memory: 720Gi
-            nvidia.com/rtx6000bw: "4"
-          requests:
-            cpu: "14"
-            memory: 360Gi
-            nvidia.com/rtx6000bw: "4"
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          runAsNonRoot: false
-        # The startup window covers the first download (--prepare), waiting for the
-        # worker, and loading: 2160 x 10 s = 6 h
+        # The startup window covers the first 510 GB download, waiting for the
+        # worker, and TileLang compilation.
         startupProbe:
+          failureThreshold: 2160
           httpGet:
             path: /health
-            port: 5000
-          failureThreshold: 2160
+            port: 8000
           periodSeconds: 10
           timeoutSeconds: 5
         readinessProbe:
+          failureThreshold: 6
           httpGet:
             path: /health
-            port: 5000
-          failureThreshold: 6
+            port: 8000
           periodSeconds: 10
           timeoutSeconds: 5
         livenessProbe:
+          failureThreshold: 8
           httpGet:
             path: /health
-            port: 5000
-          failureThreshold: 8
+            port: 8000
           periodSeconds: 30
           timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: '32'
+            memory: 512Gi
+            nvidia.com/h100: '4'
+          requests:
+            cpu: '16'
+            memory: 256Gi
+            nvidia.com/h100: '4'
         volumeMounts:
-        - mountPath: /dev/shm
-          name: shm
         - mountPath: /workspace/.cache
-          name: kimi-bw-inference-cache
-          subPath: cache
+          name: cache
+        - mountPath: /dev/shm
+          name: dshm
         - mountPath: /opt/multinode
           name: supervisor
           readOnly: true
       priorityClassName: owner
-      securityContext:
-        runAsGroup: 0
-        runAsNonRoot: false
-        runAsUser: 0
+      terminationGracePeriodSeconds: 60
       tolerations:
       - effect: NoSchedule
         key: nautilus.io/reservation
         operator: Equal
         value: nrp-llm
-      - effect: NoSchedule
-        key: nautilus.io/reservation
-        operator: Equal
-        value: nrp-testing
-      - effect: NoSchedule
-        key: nautilus.io/testing
-        operator: Equal
-        value: "true"
+      - effect: NoExecute
+        key: node.kubernetes.io/not-ready
+        operator: Exists
+        tolerationSeconds: 300
+      - effect: NoExecute
+        key: node.kubernetes.io/unreachable
+        operator: Exists
+        tolerationSeconds: 300
       - effect: PreferNoSchedule
         key: nvidia.com/gpu
         operator: Exists
-      - effect: NoSchedule
-        key: nautilus.io/hardware
-        operator: Equal
-        value: large-gpu
       volumes:
+      - name: cache
+        persistentVolumeClaim:
+          claimName: deepseek-v41-flash-cache-deepseek-v41-flash-h100-vllm-inference-0
       - emptyDir:
           medium: Memory
-          sizeLimit: 10995116277760m
-        name: shm
+          sizeLimit: 64Gi
+        name: dshm
       - configMap:
           defaultMode: 0555
           name: vllm-multinode-supervisor
         name: supervisor
+  # OnDelete: a template change (e.g. adding the pool label) does not restart a
+  # 30-minute load; delete the pods to roll, and the supervisor restarts the pair.
   updateStrategy:
-    rollingUpdate:
-      partition: 0
-    type: RollingUpdate
-  volumeClaimTemplates:
-  - apiVersion: v1
-    kind: PersistentVolumeClaim
-    metadata:
-      labels:
-        app: kimi-bw-vllm-head
-      name: kimi-bw-inference-cache
-    spec:
-      accessModes:
-      - ReadWriteOnce
-      resources:
-        requests:
-          storage: 640Gi
-      storageClassName: linstor-igrok
+    type: OnDelete
 ---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   labels:
-    app: kimi-bw-vllm-worker
-    group: kimi-bw-vllm
-  name: kimi-bw-vllm-worker
+    app: deepseek-v41-flash-vllm-worker
+    group: deepseek-v41-flash-vllm
+  name: deepseek-v41-flash-vllm-worker
   namespace: nrp-llm
 spec:
-  serviceName: kimi-bw-vllm-master
   persistentVolumeClaimRetentionPolicy:
     whenDeleted: Retain
     whenScaled: Retain
@@ -1059,141 +989,91 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      app: kimi-bw-vllm-worker
+      app: deepseek-v41-flash-vllm-worker
+  serviceName: deepseek-v41-flash-vllm-master
   template:
     metadata:
+      # No service-group or component label: the worker serves no API, so it
+      # must stay out of the InferencePool and the ServiceMonitor.
       labels:
-        app: kimi-bw-vllm-worker
-        group: kimi-bw-vllm
+        app: deepseek-v41-flash-vllm-worker
+        group: deepseek-v41-flash-vllm
     spec:
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
             - matchExpressions:
-              - key: nvidia.com/cuda.driver.major
-                operator: Gt
-                values:
-                - "575"
-              - key: nvidia.com/gpu.memory
-                operator: Gt
-                values:
-                - "80000"
               - key: nvidia.com/gpu.product
                 operator: In
                 values:
-                - NVIDIA-RTX-PRO-6000-Blackwell-Max-Q-Workstation-Edition
-        podAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            podAffinityTerm:
-              labelSelector:
-                matchExpressions:
-                - key: group
-                  operator: In
-                  values:
-                  - kimi-bw-vllm
-              topologyKey: kubernetes.io/hostname
+                - NVIDIA-H100-80GB-HBM3
+              - key: topology.kubernetes.io/zone
+                operator: In
+                values:
+                - ucsd-sdsc-expanse
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                group: deepseek-v41-flash-vllm
+            topologyKey: kubernetes.io/hostname
       containers:
       - args:
         - |
-          SVC=kimi-bw-vllm-master.nrp-llm.svc.cluster.local
-          MASTER_ADDR=kimi-bw-vllm-head-0.$SVC
-          # Offset worker rank by 1 since Head is Rank 0
+          SVC=deepseek-v41-flash-vllm-master.nrp-llm.svc.cluster.local
+          MASTER_ADDR=deepseek-v41-flash-vllm-inference-0.$SVC
+          # Node rank 0 is the head; worker-N is node rank N+1.
           RANK=$(( ${HOSTNAME##*-} + 1 ))
-
           exec python3 /opt/multinode/multinode_supervisor.py --role worker \
             --peer $MASTER_ADDR \
-            --prepare 'hf download moonshotai/Kimi-K2.6 --cache-dir /workspace/.cache/huggingface/hub' \
-            -- vllm serve \
-            moonshotai/Kimi-K2.6 \
-            --port 5000 \
-            --host 0.0.0.0 \
-            --download-dir /workspace/.cache/huggingface/hub \
-            --tensor-parallel-size 4 \
-            --enable-expert-parallel \
-            --enable-ep-weight-filter \
-            --decode-context-parallel-size 4 \
-            --pipeline-parallel-size 2 \
-            --nnodes 2 \
-            --node-rank $RANK \
-            --master-addr $MASTER_ADDR \
-            --master-port 29501 \
-            --headless \
-            --trust-remote-code \
-            --enable-chunked-prefill \
-            --enable-prefix-caching \
-            --max-num-seqs 64 \
-            --gpu-memory-utilization 0.9 \
-            --max-model-len 262144 \
-            --max-num-batched-tokens 8192 \
-            --kv-cache-dtype bfloat16 \
-            --enable-auto-tool-choice \
-            --tool-call-parser kimi_k2 \
-            --reasoning-parser kimi_k2 \
-            --mm-processor-cache-gb 8 \
-            --mm-encoder-tp-mode data \
-            --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
+            --prepare 'hf download deepseek-ai/DeepSeek-V4.1-Flash-1017 --cache-dir /workspace/.cache/huggingface/hub' \
+            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1017 deepseek-ai/DeepSeek-V4-Flash-Vision-Exp --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank $RANK --master-addr $MASTER_ADDR --master-port 29501 --headless --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 256 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}'
         command:
         - bash
         - -c
         env:
-        # Required to allow the engine to initialize large models
+        - name: VLLM_USE_V2_MODEL_RUNNER
+          value: '1'
+        - name: VLLM_PP_LAYER_PARTITION
+          value: '14,26'
         - name: VLLM_ENGINE_READY_TIMEOUT_S
-          value: "86400"
-        - name: NCCL_DEBUG
-          value: "WARN"
+          value: '86400'
         - name: NCCL_SOCKET_IFNAME
-          value: "eth0"
+          value: eth0
         - name: NCCL_SOCKET_FAMILY
-          value: "AF_INET"
+          value: AF_INET
         - name: NCCL_IB_DISABLE
-          value: "1"
+          value: '1'
+        # NCCL 2.30.7 binds NVLS multicast memory, which NRP containers cannot do
+        # (no fabric capability: /dev/nvidia-caps is empty). Without this the
+        # communicator init hangs across nodes.
         - name: NCCL_NVLS_ENABLE
-          value: "0"
+          value: '0'
+        - name: NCCL_DEBUG
+          value: WARN
         - name: HF_HUB_DISABLE_PROGRESS_BARS
-          value: "1"
-        - name: OTEL_EXPORTER_OTLP_TRACES_INSECURE
-          value: "true"
-        - name: OTEL_SERVICE_NAME
-          value: kimi-bw-vllm-worker
+          value: '1'
         envFrom:
         - configMapRef:
             name: qwen-vllm-inference-config
-        image: vllm/vllm-openai:<v0.xx.xx_or_nightly-digest>
-        imagePullPolicy: Always
-        name: kimi-bw-vllm-worker
+        image: vllm/vllm-openai@sha256:1440cb63fac5fa19040c295fcd5c6e6d551a506aa72a68fe3425cfd6ef8cf4b8
+        imagePullPolicy: IfNotPresent
+        name: deepseek-v41-flash-vllm-worker
         ports:
         - containerPort: 29502
           name: supervisor
-          protocol: TCP
-        resources:
-          limits:
-            cpu: "28"
-            memory: 720Gi
-            nvidia.com/rtx6000bw: "4"
-          requests:
-            cpu: "14"
-            memory: 360Gi
-            nvidia.com/rtx6000bw: "4"
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          runAsNonRoot: false
-        # Liveness is the supervisor's own endpoint, which answers from the first
-        # second: a worker waiting for its head is alive, not stuck.
+        # Liveness is the supervisor itself; it restarts vLLM when the head moves.
         livenessProbe:
+          failureThreshold: 4
           httpGet:
             path: /healthz
             port: 29502
           initialDelaySeconds: 10
-          failureThreshold: 4
           periodSeconds: 30
           timeoutSeconds: 5
-        # Readiness mirrors the head's /health, so `kubectl get pods` shows whether
-        # the group is serving; it never restarts anything.
+        # Readiness mirrors the head's /health so `kubectl get pods` shows whether
+        # the group is serving. It never restarts anything.
         readinessProbe:
           exec:
             command:
@@ -1201,76 +1081,83 @@ spec:
             - -c
             - |
               import urllib.request
-              urllib.request.urlopen("http://kimi-bw-vllm-head-0.kimi-bw-vllm-master.nrp-llm.svc.cluster.local:5000/health", timeout=5)
+              urllib.request.urlopen("http://deepseek-v41-flash-vllm-inference-0.deepseek-v41-flash-vllm-master.nrp-llm.svc.cluster.local:8000/health", timeout=5)
           failureThreshold: 6
           periodSeconds: 10
           timeoutSeconds: 10
+        resources:
+          limits:
+            cpu: '32'
+            memory: 512Gi
+            nvidia.com/h100: '4'
+          requests:
+            cpu: '16'
+            memory: 256Gi
+            nvidia.com/h100: '4'
         volumeMounts:
-        - mountPath: /dev/shm
-          name: shm
         - mountPath: /workspace/.cache
-          name: kimi-bw-inference-cache
-          subPath: cache
+          name: cache
+        - mountPath: /dev/shm
+          name: dshm
         - mountPath: /opt/multinode
           name: supervisor
           readOnly: true
       priorityClassName: owner
-      securityContext:
-        runAsGroup: 0
-        runAsNonRoot: false
-        runAsUser: 0
+      terminationGracePeriodSeconds: 60
       tolerations:
       - effect: NoSchedule
         key: nautilus.io/reservation
         operator: Equal
         value: nrp-llm
-      - effect: NoSchedule
-        key: nautilus.io/reservation
-        operator: Equal
-        value: nrp-testing
-      - effect: NoSchedule
-        key: nautilus.io/testing
-        operator: Equal
-        value: "true"
+      - effect: NoExecute
+        key: node.kubernetes.io/not-ready
+        operator: Exists
+        tolerationSeconds: 300
+      - effect: NoExecute
+        key: node.kubernetes.io/unreachable
+        operator: Exists
+        tolerationSeconds: 300
       - effect: PreferNoSchedule
         key: nvidia.com/gpu
         operator: Exists
-      - effect: NoSchedule
-        key: nautilus.io/hardware
-        operator: Equal
-        value: large-gpu
       volumes:
+      - name: cache
+        persistentVolumeClaim:
+          claimName: deepseek-v41-flash-cache-deepseek-v41-flash-h100-vllm-inference-1
       - emptyDir:
           medium: Memory
-          sizeLimit: 10995116277760m
-        name: shm
+          sizeLimit: 64Gi
+        name: dshm
       - configMap:
           defaultMode: 0555
           name: vllm-multinode-supervisor
         name: supervisor
+  # OnDelete: a template change (e.g. adding the pool label) does not restart a
+  # 30-minute load; delete the pods to roll, and the supervisor restarts the pair.
   updateStrategy:
-    rollingUpdate:
-      partition: 0
-    type: RollingUpdate
-  volumeClaimTemplates:
-  - apiVersion: v1
-    kind: PersistentVolumeClaim
-    metadata:
-      labels:
-        app: kimi-bw-vllm-worker
-      name: kimi-bw-inference-cache
-    spec:
-      accessModes:
-      - ReadWriteOnce
-      resources:
-        requests:
-          storage: 640Gi
-      storageClassName: linstor-igrok
+    type: OnDelete
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    component: llm
+  name: deepseek-v41-flash-vllm-inference
+  namespace: nrp-llm
+spec:
+  ports:
+  - name: http
+    port: 8000
+    protocol: TCP
+    targetPort: 8000
+  selector:
+    app: deepseek-v41-flash-vllm-inference
+  type: ClusterIP
 ```
 
 </details>
 
-But, in case user demand increases, higher concurrency and token throughput are desired. We can add `--enable-expert-parallel --enable-ep-weight-filter` and `--data-parallel-size`, where expert layers are distributed across multiple data parallelism instances and GPUs without duplication, and tensor parallelism within GPUs of each instance shards the dense attention layers duplicated across data parallelism instances. This way, all five types of parallelism can work together and also scale up, opening up higher KV cache capacity and concurrency.
+This deployment combines three types of parallelism: tensor, pipeline, and expert. If user demand grows and higher concurrency and token throughput are needed, `--data-parallel-size` can be added on top of `--enable-expert-parallel --enable-ep-weight-filter`, so that expert layers are distributed across data parallelism instances and GPUs without duplication, while tensor parallelism within each instance shards the dense attention layers that data parallelism duplicates. This way, all five types of parallelism can work together and scale up, opening up higher KV cache capacity and concurrency.
 
 ##### Keeping a multi-node pair recoverable
 
@@ -1298,7 +1185,7 @@ What changes for operators:
 - **Networking.** Cross-node traffic goes over TCP on `eth0` unless the pod has RDMA devices. Set `NCCL_SOCKET_IFNAME=eth0` and, because pods are dual-stack, `NCCL_SOCKET_FAMILY=AF_INET`, so that every node picks the same interface and address family. Leave gloo on its default: `GLOO_SOCKET_IFNAME=eth0` made every cross-node gloo rendezvous take about 6 s instead of 0.5 s.
 - **Settings required on NCCL 2.30 / vLLM 0.30.** Each of these hung the communicator setup silently (0% CPU and GPU, no error) until it was set:
   - `NCCL_NVLS_ENABLE=0`: NCCL 2.30.7 binds NVLS multicast memory, which NRP containers cannot do (there is no fabric capability, and `/dev/nvidia-caps` is empty). Single-node pods crash on this; across nodes, communicator init hangs.
-  - `VLLM_ALLREDUCE_USE_SYMM_MEM=0` and `VLLM_ALLREDUCE_USE_FLASHINFER=0`, whenever the tensor-parallel group spans nodes: both default on and assume the whole TP group sits on one node (CUDA IPC, or multi-node NVLink), so the TP group's setup stalls. NCCL then does the all-reduce. Pipeline parallelism across nodes, as in the Kimi-K2.6 layout, keeps each TP group on one node and does not need them.
+  - `VLLM_ALLREDUCE_USE_SYMM_MEM=0` and `VLLM_ALLREDUCE_USE_FLASHINFER=0`, whenever the tensor-parallel group spans nodes: both default on and assume the whole TP group sits on one node (CUDA IPC, or multi-node NVLink), so the TP group's setup stalls. NCCL then does the all-reduce. Pipeline parallelism across nodes, as in the DeepSeek-V4.1-Flash-1017 layout above, keeps each TP group on one node and does not need them.
 
 Supervisor (create it once per namespace; every multi-node pair mounts the same ConfigMap):
 
@@ -1966,13 +1853,13 @@ Example (under https://gitlab.nrp-nautilus.io/prp/llm-proxy/-/tree/main/models-c
 apiVersion: aigateway.envoyproxy.io/v1beta1
 kind: AIServiceBackend
 metadata:
-  name: envoy-ai-gateway-nrp-kimi
+  name: envoy-ai-gateway-nrp-minimax
   namespace: nrp-llm
 spec:
   schema:
     name: OpenAI
   backendRef:
-    name: envoy-ai-gateway-nrp-kimi
+    name: envoy-ai-gateway-nrp-minimax
     kind: Backend
     group: gateway.envoyproxy.io
 ```
@@ -1997,13 +1884,13 @@ Example (under https://gitlab.nrp-nautilus.io/prp/llm-proxy/-/tree/main/models-c
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: Backend
 metadata:
-  name: envoy-ai-gateway-nrp-kimi
+  name: envoy-ai-gateway-nrp-minimax
   namespace: nrp-llm
 spec:
   type: Endpoints
   endpoints:
     - fqdn:
-        hostname: kimi-vllm-inference.nrp-llm.svc.cluster.local
+        hostname: minimax-vllm-inference.nrp-llm.svc.cluster.local
         port: 5000
 ```
 
@@ -2030,9 +1917,6 @@ spec:
       name: openai-apikey
       namespace: nrp-llm
   targetRefs:
-    - name: envoy-ai-gateway-nrp-kimi
-      kind: AIServiceBackend
-      group: aigateway.envoyproxy.io
     - name: envoy-ai-gateway-nrp-minimax
       kind: AIServiceBackend
       group: aigateway.envoyproxy.io
