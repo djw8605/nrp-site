@@ -22,13 +22,14 @@
  * this is a small quotation of published figures with attribution, kept in sync by
  * hand.
  *
- * Every Intelligence Index below was re-read on 2026-09-11 from a single AA
- * leaderboard snapshot. AA rebaselined the index between the previous refresh and
- * that one — every model moved down (glm-5.3 59.5 -> 44.9, gpt-oss-120b 24.1 ->
- * 12.3), and the shift is not a constant factor, so it is a methodology change and
- * not a rescale. Refresh the whole table from one snapshot or not at all: mixing
- * index generations across rows makes the chart compare two different metrics.
- * Terminal-Bench v2.1 was unaffected — all nine values were unchanged.
+ * Every number below was re-read on 2026-10-24 from a single AA snapshot (index
+ * v4.3.2), taking the unrounded values embedded in the per-model pages and
+ * rounding them to one decimal. Since the 2026-09-11 refresh the index drifted by
+ * up to 0.8 (glm-5.3 44.9 -> 44.8, gemma-4-31b 15.4 -> 14.7) and Terminal-Bench
+ * v2.1 did not move. On 2026-09-11 AA had rebaselined the index (glm-5.3 59.5 ->
+ * 44.9, gpt-oss-120b 24.1 -> 12.3, not a constant factor). Refresh the whole table
+ * from one snapshot or not at all: mixing index generations across rows makes the
+ * chart compare two different metrics.
  */
 
 import type { CreatorKey } from './model-creators';
@@ -72,7 +73,7 @@ export const BENCHMARK_SOURCE = {
   /** Per-model pages live at `${modelUrlBase}/${aaSlug}`. */
   modelUrlBase: 'https://artificialanalysis.ai/models',
   /** Date the figures below were last read off AA. */
-  retrieved: '2026-08-31',
+  retrieved: '2026-10-24',
 } as const;
 
 export const BENCHMARK_METRICS: BenchmarkMetric[] = [
@@ -110,35 +111,46 @@ export const BENCHMARK_METRICS: BenchmarkMetric[] = [
  */
 export const MODEL_BENCHMARKS: ModelBenchmark[] = [
   {
+    // AA publishes no Terminal-Bench v2.1 score for this model, so it is absent
+    // from that chart.
+    modelId: 'deepseek-v4-flash',
+    aaVariant: 'DeepSeek V4.1 Flash 1017 (max)',
+    aaSlug: 'deepseek-v4-1-flash-1017',
+    creator: 'deepseek',
+    intelligenceIndex: 45.1,
+    terminalBench: null,
+  },
+  {
     modelId: 'glm-5',
     aaVariant: 'GLM-5.3 (max)',
     aaSlug: 'glm-5-3',
     creator: 'zai',
-    intelligenceIndex: 44.9,
+    intelligenceIndex: 44.8,
     terminalBench: 83.9,
+  },
+  {
+    // No Terminal-Bench v2.1 score from AA for this model either.
+    modelId: 'minimax',
+    aaVariant: 'MiniMax-M3.1-Flash',
+    aaSlug: 'minimax-m3-1-flash',
+    creator: 'minimax',
+    intelligenceIndex: 42.7,
+    terminalBench: null,
   },
   {
     modelId: 'qwen3',
     aaVariant: 'Qwen3.8-Flash-Next',
     aaSlug: 'qwen3-8-flash-next',
     creator: 'alibaba',
-    intelligenceIndex: 39.9,
+    intelligenceIndex: 39.8,
     terminalBench: 86.1,
-  },
-  {
-    modelId: 'deepseek-v4-flash',
-    aaVariant: 'DeepSeek V4 Flash Vision (Reasoning, Max Effort)',
-    aaSlug: 'deepseek-v4-flash-vision',
-    creator: 'deepseek',
-    intelligenceIndex: 35.0,
-    terminalBench: 74.2,
   },
   {
     modelId: 'qwen3-small',
     aaVariant: 'Qwen3.8 27B (xhigh)',
     aaSlug: 'qwen3-8-27b',
     creator: 'alibaba',
-    intelligenceIndex: 33.9,
+    intelligenceIndex: 33.7,
     terminalBench: 79.8,
   },
   {
@@ -146,32 +158,20 @@ export const MODEL_BENCHMARKS: ModelBenchmark[] = [
     aaVariant: 'Kimi K2.7 Code',
     aaSlug: 'kimi-k2-7-code',
     creator: 'moonshot',
-    intelligenceIndex: 26.3,
+    intelligenceIndex: 25.8,
     terminalBench: 67.4,
   },
   {
-    // Added 2026-10-24 from the same index generation as the rows above (that
-    // day's leaderboard matches every one of them to the integer). AA's leaderboard
-    // and model page give this model's index only as an integer, and AA publishes
-    // no Terminal-Bench v2.1 score for it, so it is absent from that chart.
-    modelId: 'minimax',
-    aaVariant: 'MiniMax-M3.1-Flash',
-    aaSlug: 'minimax-m3-1-flash',
-    creator: 'minimax',
-    intelligenceIndex: 43,
-    terminalBench: null,
-  },
-  {
     modelId: 'gemma',
-    aaVariant: 'Gemma 4 31B (Reasoning)',
+    aaVariant: 'Gemma 4 31B',
     aaSlug: 'gemma-4-31b',
     creator: 'google',
-    intelligenceIndex: 15.4,
+    intelligenceIndex: 14.7,
     terminalBench: 43.4,
   },
   {
     modelId: 'gemma-small',
-    aaVariant: 'Gemma 4 12B (Reasoning)',
+    aaVariant: 'Gemma 4 12B',
     aaSlug: 'gemma-4-12b',
     creator: 'google',
     intelligenceIndex: 14.2,
@@ -183,7 +183,7 @@ export const MODEL_BENCHMARKS: ModelBenchmark[] = [
     aaVariant: 'gpt-oss-120b (high)',
     aaSlug: 'gpt-oss-120b',
     creator: 'openai',
-    intelligenceIndex: 12.3,
+    intelligenceIndex: 11.6,
     terminalBench: 26.2,
   },
 ];
