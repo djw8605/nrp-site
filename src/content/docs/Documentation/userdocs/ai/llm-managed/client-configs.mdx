@@ -345,7 +345,7 @@ Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id s
           "name": "kimi",
           "capabilities": {
             "tools": true,
-            "input": ["text", "image", "video"],
+            "input": ["text", "image"],
             "output": ["text"]
           },
           "limit": {
@@ -353,15 +353,15 @@ Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id s
             "output": 32768
           }
         },
-        "minimax-m2": {
-          "name": "minimax-m2",
+        "minimax": {
+          "name": "minimax",
           "capabilities": {
             "tools": true,
-            "input": ["text"],
+            "input": ["text", "image", "video"],
             "output": ["text"]
           },
           "limit": {
-            "context": 204800,
+            "context": 1048576,
             "output": 32768
           }
         },
@@ -403,7 +403,7 @@ Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id s
           "name": "gemma-small",
           "capabilities": {
             "tools": true,
-            "input": ["text", "image", "video"],
+            "input": ["text", "image", "video", "audio"],
             "output": ["text"]
           },
           "limit": {

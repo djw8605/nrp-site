@@ -273,9 +273,9 @@ var chatboxConfigTemplate = {
 				contextWindow: 1048576
 			},
 			{
-				modelId: "minimax-m2",
-				capabilities: ["reasoning", "tool_use"],
-				contextWindow: 204800
+				modelId: "minimax",
+				capabilities: ["reasoning", "vision", "tool_use"],
+				contextWindow: 1048576
 			},
 			{
 				modelId: "deepseek-v4-flash",

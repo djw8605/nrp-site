@@ -1,0 +1,36 @@
+id: minimax
+displayName: minimax
+huggingfaceId: MiniMaxAI/MiniMax-M3.1-Flash
+huggingfaceUrl: https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash
+logo: minimax.png
+
+status: evaluating
+badges:
+  tool: true
+  reasoning: true
+  multimodal: true
+  research: false
+contextTokens: 1048576
+multimodalKinds:
+  - image
+  - video
+parameters: 428B (23B active)
+quantization: MXFP8 dense + NVFP4 experts (native)
+reasoningEffortSnippet: 'extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}}  # or "medium", "high", "xhigh"; "max" is the default'
+toolCallingDocsUrl: https://recipes.vllm.ai/MiniMaxAI/MiniMax-M3.1-Flash
+sortOrder: 90
+summary: MiniMax's 428B MoE with sparse attention in every layer — image and video input and a full million-token context window.
+strengths:
+  - Artificial Analysis Intelligence Index of 43
+  - 1M context for whole-repository and long-document work
+  - Image and video input — screenshots, figures, scanned pages, and short clips
+  - Only 23B parameters active per token, with sparse attention keeping long prompts affordable
+  - Reasoning depth is tunable per request with reasoning_effort (low, medium, high, xhigh, max)
+weaknesses:
+  - No audio input
+  - Served from vLLM's day-0 build for this model, which is not yet in a vLLM release; evaluating
+  - Reasoning runs at max effort by default, which makes answers token-heavy; lower reasoning_effort for simple queries
+bestFor:
+  - Agentic coding and tool use over large codebases
+  - Long-document analysis and summarization
+  - Documents that mix long text with figures or screenshots

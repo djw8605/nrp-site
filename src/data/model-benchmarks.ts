@@ -150,12 +150,16 @@ export const MODEL_BENCHMARKS: ModelBenchmark[] = [
     terminalBench: 67.4,
   },
   {
-    modelId: 'minimax-m2',
-    aaVariant: 'MiniMax-M2.7',
-    aaSlug: 'minimax-m2-7',
+    // Added 2026-10-24 from the same index generation as the rows above (that
+    // day's leaderboard matches every one of them to the integer). AA's leaderboard
+    // and model page give this model's index only as an integer, and AA publishes
+    // no Terminal-Bench v2.1 score for it, so it is absent from that chart.
+    modelId: 'minimax',
+    aaVariant: 'MiniMax-M3.1-Flash',
+    aaSlug: 'minimax-m3-1-flash',
     creator: 'minimax',
-    intelligenceIndex: 23.2,
-    terminalBench: 55.4,
+    intelligenceIndex: 43,
+    terminalBench: null,
   },
   {
     modelId: 'gemma',

@@ -18,6 +18,14 @@ GPU allocation is the limiting factor: larger models that require many GPUs are 
 ## Recent changes
 
 <details>
+  <summary>October 2026</summary>
+
+- `minimax` is the new name for the MiniMax model, now [MiniMaxAI/MiniMax-M3.1-Flash](https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash) instead of [MiniMaxAI/MiniMax-M2.7](https://huggingface.co/MiniMaxAI/MiniMax-M2.7). The old name `minimax-m2` keeps working as an alias for the same model, so existing clients need no change beyond the context window. The context window grew from 204,800 to **1,048,576 tokens**, and the model now accepts **image input** (`image_url` parts in the message content); video and audio are not supported. Reasoning depth is tunable per request with `reasoning_effort` in `chat_template_kwargs` — `low`, `medium`, `high`, `xhigh`, or `max`, with `max` the default on the NRP deployment. Artificial Analysis puts M3.1-Flash at 43 on the Intelligence Index, against 23 for M2.7.
+- `qwen3-small` now serves the official FP8 checkpoint, [Qwen/Qwen3.8-27B-FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8), instead of the bf16 one. The alias, the endpoint, the 1,000,000-token context window, and the thinking behaviour are unchanged.
+
+</details>
+
+<details>
   <summary>September 2026</summary>
 
 - `glm-5` could return garbled output in the first days of September because of two vLLM bugs, in decode context parallelism ([vllm-project/vllm#54908](https://github.com/vllm-project/vllm/pull/54908)) and pipeline-parallel sends ([vllm-project/vllm#54962](https://github.com/vllm-project/vllm/pull/54962)). Both are fixed upstream and every `glm-5` backend now runs a 4 September nightly that includes them; nothing changes for clients.

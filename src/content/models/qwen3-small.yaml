@@ -1,7 +1,7 @@
 id: qwen3-small
 displayName: qwen3-small
-huggingfaceId: Qwen/Qwen3.8-27B
-huggingfaceUrl: https://huggingface.co/Qwen/Qwen3.8-27B
+huggingfaceId: Qwen/Qwen3.8-27B-FP8
+huggingfaceUrl: https://huggingface.co/Qwen/Qwen3.8-27B-FP8
 logo: qwen.png
 
 status: main
@@ -12,7 +12,7 @@ badges:
   research: true
 contextTokens: 1000000
 parameters: 27B
-quantization: bf16 (native)
+quantization: FP8 (official block-FP8)
 multimodalKinds:
   - image
   - video
