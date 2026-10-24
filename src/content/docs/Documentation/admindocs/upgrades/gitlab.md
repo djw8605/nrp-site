@@ -5,8 +5,9 @@ description: 'Run and upgrade the platform GitLab instance: its settings, upgrad
 
 ## How GitLab runs
 
-GitLab runs the official [`gitlab/gitlab-ce`](https://hub.docker.com/r/gitlab/gitlab-ce) image as the `gitlab`
-Deployment in the `gitlab` namespace.
+GitLab runs the official Enterprise Edition image [`gitlab/gitlab-ee`](https://hub.docker.com/r/gitlab/gitlab-ee) as
+the `gitlab` Deployment in the `gitlab` namespace. Its license is under **Admin > Subscription**. Keep the `gitlab-ee`
+image on every upgrade: a `gitlab-ce` tag turns the instance into Community Edition and drops the licensed features.
 
 - **Settings:** ConfigMap `gitlab-config`, key `base.rb`, loaded through `GITLAB_OMNIBUS_CONFIG`. Secrets reach it as
   environment variables from Kubernetes Secrets, read in `base.rb` with `ENV[...]`; never write a secret into the
@@ -50,13 +51,13 @@ To change a setting, edit `base.rb` in ConfigMap `gitlab-config`, then restart w
    `gitlab-ctl reconfigure` and the database migrations before starting:
 
    ```bash
-   kubectl -n gitlab set image deploy/gitlab gitlab=gitlab/gitlab-ce:<version>-ce.0 host-keys=gitlab/gitlab-ce:<version>-ce.0
+   kubectl -n gitlab set image deploy/gitlab gitlab=gitlab/gitlab-ee:<version>-ee.0 host-keys=gitlab/gitlab-ee:<version>-ee.0
    kubectl -n gitlab logs -f deploy/gitlab -c gitlab   # wait for "gitlab Reconfigured!"
    ```
 
 1. Check the sign-in page, a `git clone` over SSH, a Pages site, a registry login and the agent endpoint (see below).
 1. Upgrade the registry to the version that release ships: it is set in `config/software/registry.rb` of
-   [omnibus-gitlab](https://gitlab.com/gitlab-org/omnibus-gitlab/-/blob/19.1.9+ce.0/config/software/registry.rb) at
+   [omnibus-gitlab](https://gitlab.com/gitlab-org/omnibus-gitlab/-/blob/19.1.9+ee.0/config/software/registry.rb) at
    the same tag (19.1.9 ships v4.40.1). The registry stores images in S3 without a metadata database, so the update is
    a rolling image change:
 
