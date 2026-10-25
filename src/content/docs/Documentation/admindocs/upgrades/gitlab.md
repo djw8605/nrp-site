@@ -26,7 +26,7 @@ image on every upgrade: a `gitlab-ce` tag turns the instance into Community Edit
 - **Placement:** region `us-west`, like `gitlab-db` and `gitlab-reg`, preferring the SDSC nodes. From other regions
   the volume reads several times slower and Gitaly calls time out.
 - **Resources:** every container in the namespace sets requests; limits are optional. GitLab requests 12 CPUs and
-  8Gi with a 32Gi memory limit, and runs 10 Puma workers (one busy core each) capped at 2048 MB: Enterprise Edition
+  16Gi with a 32Gi memory limit, and runs 10 Puma workers (one busy core each) capped at 2048 MB: Enterprise Edition
   workers start at about 1.3 GB, and a lower cap makes the memory watchdog restart them all every few minutes.
 - **Readiness:** the probe requests `/-/health` from inside the pod. The image's `gitlab-healthcheck` passes until
   reconfigure has rendered its settings, so it would mark the pod ready before anything serves.
@@ -74,8 +74,13 @@ Use version tags in the manifests, not digests.
 
 The image has no scheduler, so the container command starts busybox `crond` with one job: `gitlab-backup create` at
 04:00 Pacific, skipping `ci_secure_files`. The tarball (about 250 GB) is uploaded to the Google Cloud Storage bucket
-`nautilus-gitlab`, and local copies older than two days are deleted. The job writes to `/var/log/gitlab/backup.log` in
-the pod. `gitlab-secrets.json` and the SSH host keys are not part of the tarball; restoring needs them too.
+`nautilus-gitlab`, and local copies older than two days are deleted. The upload goes through the bucket's
+S3-compatible API (`provider` `AWS` with endpoint `storage.googleapis.com` and the bucket's HMAC keys) in 256 MiB parts,
+so a dropped connection retries one part instead of losing the whole tarball. The bucket deletes objects after 95 days.
+
+The job writes a start line, its errors and an exit line to `/var/opt/gitlab/backup.log`, on the state volume so the
+history survives restarts. `gitlab-secrets.json` and the SSH host keys are not part of the tarball; restoring needs
+them too.
 
 ## Kubernetes integration and agents
 
