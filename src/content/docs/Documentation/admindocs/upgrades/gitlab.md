@@ -68,6 +68,13 @@ To change a setting, edit `base.rb` in ConfigMap `gitlab-config`, then restart w
    kubectl -n gitlab set image deploy/gitlab-reg registry=registry.gitlab.com/gitlab-org/build/cng/gitlab-container-registry:v<version>-gitlab
    ```
 
+1. Move the [AI Gateway](#gitlab-duo-self-hosted) to the newest `self-hosted-v<major>.<minor>.*-ee` tag of the new
+   GitLab version (a patch release may have no AI Gateway build of its own):
+
+   ```bash
+   kubectl -n gitlab set image deploy/ai-gateway ai-gateway=registry.gitlab.com/gitlab-org/modelops/applied-ml/code-suggestions/ai-assist/model-gateway:self-hosted-v<version>-ee
+   ```
+
 Use version tags in the manifests, not digests.
 
 ## Backups
@@ -100,3 +107,42 @@ To check KAS: `gitlab-ctl status gitlab-kas` in the pod, and a plain request to 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://gitlab.nrp-nautilus.io/-/kubernetes-agent/
 ```
+
+## GitLab Duo Self-Hosted
+
+GitLab Duo runs on the NRP-managed LLMs. Three parts are involved:
+
+- **AI Gateway:** Deployment and Service `ai-gateway` in the `gitlab` namespace, from GitLab's
+  `model-gateway:self-hosted-v<version>-ee` image. One container serves the AI Gateway on HTTP port 5052 and the
+  GitLab Duo Agent Platform service on gRPC port 50052. It validates GitLab's tokens against
+  `https://gitlab.nrp-nautilus.io/oauth/discovery/keys` and sends model requests to the model endpoint. Its four JWT
+  keys (RSA 2048) are in Secret `ai-gateway-jwt`. GitLab reaches it in-cluster, set under
+  **Admin > GitLab Duo > Change configuration**:
+  - **Local AI Gateway URL:** `http://ai-gateway.gitlab.svc.cluster.local:5052`
+  - **Local URL for the GitLab Duo Agent Platform service:** `ai-gateway.gitlab.svc.cluster.local:50052`, with TLS
+    off.
+
+  The host is also in the outbound local-request allowlist (**Admin > Settings > Network > Outbound requests**):
+  the Duo health check connects to it like a webhook would, while Duo requests themselves are allowed to reach the
+  local network.
+- **Model:** the self-hosted model "Service" (**Admin > GitLab Duo > Configure models for GitLab Duo**) has endpoint
+  `https://ellm.nrp-nautilus.io/v1`, identifier `custom_openai/service` and an LLM API token, and every Duo feature
+  uses it. `service` answers from `deepseek-v4-flash` and falls back through the other models (see
+  [Managing models](/documentation/admindocs/ai/managing_models/#fallback-chains-across-models)).
+- **Runner:** foundational flows run on Deployment `gitlab-runner-duo`, an instance runner that takes only jobs tagged
+  `gitlab--duo` and runs them with the Kubernetes executor in the `gitlab` namespace. Its token is key `duo` in Secret
+  `gitlab-runner-token`.
+
+To check the setup, use the health check on **Admin > GitLab Duo**, or in the GitLab pod:
+
+```bash
+gitlab-rake "gitlab:duo:verify_self_hosted_setup[<admin username>]"
+```
+
+That task probes `<endpoint>/v1/models` and so reports a 404 for an endpoint that already ends in `/v1`; the
+connection test on the model's page in the admin area goes through the AI Gateway the way Duo does.
+
+The model connection test and `/oauth/discovery/keys` decrypt the instance's Cloud Connector signing keys
+(`cloud_connector_keys`). If those were encrypted with keys no longer in `gitlab-secrets.json`, both fail with
+`ActiveRecord::Encryption::Errors::Decryption`; delete the rows and create new keys with
+`CloudConnector::Keys.create_new_key!` in `gitlab-rails runner`.
