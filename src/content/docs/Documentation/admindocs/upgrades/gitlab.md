@@ -122,9 +122,7 @@ GitLab Duo runs on the NRP-managed LLMs. Three parts are involved:
   - **Local URL for the GitLab Duo Agent Platform service:** `ai-gateway.gitlab.svc.cluster.local:50052`, with TLS
     off.
 
-  The host is also in the outbound local-request allowlist (**Admin > Settings > Network > Outbound requests**):
-  the Duo health check connects to it like a webhook would, while Duo requests themselves are allowed to reach the
-  local network.
+  The host is also in the outbound local-request allowlist (**Admin > Settings > Network > Outbound requests**).
 - **Model:** the self-hosted model "Service" (**Admin > GitLab Duo > Configure models for GitLab Duo**) has endpoint
   `https://ellm.nrp-nautilus.io/v1`, identifier `custom_openai/service` and an LLM API token, and every Duo feature
   uses it. `service` answers from `deepseek-v4-flash` and falls back through the other models (see
@@ -138,11 +136,3 @@ To check the setup, use the health check on **Admin > GitLab Duo**, or in the Gi
 ```bash
 gitlab-rake "gitlab:duo:verify_self_hosted_setup[<admin username>]"
 ```
-
-That task probes `<endpoint>/v1/models` and so reports a 404 for an endpoint that already ends in `/v1`; the
-connection test on the model's page in the admin area goes through the AI Gateway the way Duo does.
-
-The model connection test and `/oauth/discovery/keys` decrypt the instance's Cloud Connector signing keys
-(`cloud_connector_keys`). If those were encrypted with keys no longer in `gitlab-secrets.json`, both fail with
-`ActiveRecord::Encryption::Errors::Decryption`; delete the rows and create new keys with
-`CloudConnector::Keys.create_new_key!` in `gitlab-rails runner`.

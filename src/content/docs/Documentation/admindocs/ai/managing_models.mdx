@@ -1781,7 +1781,7 @@ The `service` model (`gatewayroute-service.yaml`) answers from `deepseek-v4-flas
           priority: 1
 ```
 
-Add the route to the `targetRefs` of the [BackendTrafficPolicy](#backendtrafficpolicy), whose health checks decide when a step is skipped, and each new `AIServiceBackend` to the [BackendSecurityPolicy](#backendsecuritypolicy). These steps skip the endpoint picker, so they spread load by connection rather than by queue depth.
+Add the route to the `targetRefs` of the [BackendTrafficPolicy](#backendtrafficpolicy), whose health checks decide when a step is skipped, and each new `AIServiceBackend` to the [BackendSecurityPolicy](#backendsecuritypolicy).
 
 ### BackendTrafficPolicy
 

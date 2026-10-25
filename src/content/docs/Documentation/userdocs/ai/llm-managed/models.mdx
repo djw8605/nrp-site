@@ -49,9 +49,7 @@ If your group needs a model marked for active research (so removal is communicat
 
 ## `service`: one name with fallback
 
-`service` is not a model of its own. It answers from `deepseek-v4-flash` and, while that model is down or unhealthy, from the first available of `minimax`, `qwen3`, `qwen3-small`, `gemma`, `gemma-small`, and `gpt-oss`, in that order. Use it where staying up matters more than which model answers, such as GitLab Duo or unattended scripts. The `model` field of every response names the model that answered.
-
-The models behind it differ in context window, image and audio input, and thinking controls, so a request that relies on one of those can fail or behave differently after a fallback; name the model directly in that case. `service` has its own rate limit, and its concurrency limit is that of `deepseek-v4-flash`.
+`service` answers from `deepseek-v4-flash` and, while it is unavailable, from the first available of `minimax`, `qwen3`, `qwen3-small`, `gemma`, `gemma-small`, and `gpt-oss`. Use it where staying up matters more than which model answers; name a model directly if you rely on its features.
 
 ## Generally supported
 
