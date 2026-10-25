@@ -1850,7 +1850,7 @@ spec:
       consecutiveGatewayErrors: 2
       consecutiveLocalOriginFailures: 2
       splitExternalLocalOriginErrors: true
-  # 200,000 output tokens per minute per API token and model (input is not counted)
+  # 48,000 output tokens per minute per API token and model (input is not counted)
   rateLimit:
     type: Global
     global:
@@ -1873,7 +1873,7 @@ spec:
                 namespace: io.envoy.ai_gateway
                 key: llm_output_token
           limit:
-            requests: 200000
+            requests: 48000
             unit: Minute
 ```
 
