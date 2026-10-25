@@ -1767,6 +1767,22 @@ spec:
       modelsOwnedBy: "NRP"
 ```
 
+#### Fallback chains across models
+
+The `service` model (`gatewayroute-service.yaml`) answers from `deepseek-v4-flash` and, while its endpoints are unhealthy, from `minimax`, `qwen3`, `qwen3-small`, `gemma`, `gemma-small` and `gpt-oss`, in that order. GitLab Duo Self-Hosted uses it as `custom_openai/service`. A rule cannot hold more than one `InferencePool`, ignores `priority` on one, and cannot mix it with `AIServiceBackend`s, so every step of such a chain is an `AIServiceBackend` whose `Backend` lists all `Service`s of that model's pool, with `priority: 0`, `1`, ... and that model's own `modelNameOverride`:
+
+```yaml
+      backendRefs:
+        - name: envoy-ai-gateway-nrp-deepseek-v4-flash-direct
+          modelNameOverride: deepseek-ai/DeepSeek-V4.1-Flash-1017
+          priority: 0
+        - name: envoy-ai-gateway-nrp-minimax
+          modelNameOverride: MiniMaxAI/MiniMax-M3.1-Flash
+          priority: 1
+```
+
+Add the route to the `targetRefs` of the [BackendTrafficPolicy](#backendtrafficpolicy), whose health checks decide when a step is skipped, and each new `AIServiceBackend` to the [BackendSecurityPolicy](#backendsecuritypolicy). These steps skip the endpoint picker, so they spread load by connection rather than by queue depth.
+
 ### BackendTrafficPolicy
 
 A BackendTrafficPolicy is required for failovers in multiple `backendRefs:` endpoints. In the existing `BackendTrafficPolicy`, add the corresponding `HTTPRoute` of the `AIGatewayRoute` (which is automatically generated with the same name as the `AIGatewayRoute`), to the existing `BackendTrafficPolicy`.
