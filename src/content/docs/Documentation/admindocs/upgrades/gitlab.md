@@ -12,9 +12,9 @@ image on every upgrade: a `gitlab-ce` tag turns the instance into Community Edit
 - **Settings:** ConfigMap `gitlab-config`, key `base.rb`, loaded through `GITLAB_OMNIBUS_CONFIG`. Secrets reach it as
   environment variables from Kubernetes Secrets, read in `base.rb` with `ENV[...]`; never write a secret into the
   ConfigMap.
-- **Data:** PVC `gitlab`, mounted at `/home/git/data` (`repositories`, `shared`, `uploads`, `builds`, `backups`). The
-  files belong to uid/gid 1000, so the container command deletes the image's `ubuntu` user (uid 1000) before init and
-  `base.rb` sets `user['uid']` and `user['gid']` to 1000.
+- **Data:** PVC `gitlab`, mounted at `/home/git/data` (`repositories`, `shared`, `uploads`, `builds`, `backups`),
+  owned by uid/gid 1000 (`user['uid']`/`user['gid']` in `base.rb`; the container command removes the image's `ubuntu`
+  user).
 - **State:** PVC `gitlab-state` holds `/etc/gitlab` (including `gitlab-secrets.json`) and `/var/opt/gitlab` (Redis,
   Gitaly runtime). `gitlab-secrets.json` holds the keys for data GitLab encrypts; a copy is in Secret
   `gitlab-secrets-json`, to refresh whenever the file changes.
@@ -23,13 +23,10 @@ image on every upgrade: a `gitlab-ce` tag turns the instance into Community Edit
 - **Database:** the Postgres cluster `gitlab-db` (Zalando operator). **Registry:** the separate `gitlab-reg`
   Deployment; GitLab signs its tokens with the key in Secret `ssl-key`. **Pages:** port 8090 behind the
   `*.pages.nrp-nautilus.io` ingress.
-- **Placement:** region `us-west`, like `gitlab-db` and `gitlab-reg`, preferring the SDSC nodes. From other regions
-  the volume reads several times slower and Gitaly calls time out.
+- **Placement:** region `us-west`, like `gitlab-db` and `gitlab-reg`, preferring the SDSC nodes.
 - **Resources:** every container in the namespace sets requests; limits are optional. GitLab requests 12 CPUs and
-  16Gi with a 32Gi memory limit, and runs 10 Puma workers (one busy core each) capped at 2048 MB: Enterprise Edition
-  workers start at about 1.3 GB, and a lower cap makes the memory watchdog restart them all every few minutes.
-- **Readiness:** the probe requests `/-/health` from inside the pod. The image's `gitlab-healthcheck` passes until
-  reconfigure has rendered its settings, so it would mark the pod ready before anything serves.
+  16Gi with a 32Gi memory limit, and runs 10 Puma workers capped at 2048 MB each.
+- **Readiness:** the probe requests `/-/health` from inside the pod.
 
 To change a setting, edit `base.rb` in ConfigMap `gitlab-config`, then restart with
 `kubectl -n gitlab rollout restart deploy/gitlab` (about 5 minutes of downtime). Check the result in the rendered
@@ -69,7 +66,7 @@ To change a setting, edit `base.rb` in ConfigMap `gitlab-config`, then restart w
    ```
 
 1. Move the [AI Gateway](#gitlab-duo-self-hosted) to the newest `self-hosted-v<major>.<minor>.*-ee` tag of the new
-   GitLab version (a patch release may have no AI Gateway build of its own):
+   GitLab version:
 
    ```bash
    kubectl -n gitlab set image deploy/ai-gateway ai-gateway=registry.gitlab.com/gitlab-org/modelops/applied-ml/code-suggestions/ai-assist/model-gateway:self-hosted-v<version>-ee
@@ -79,23 +76,19 @@ Use version tags in the manifests, not digests.
 
 ## Backups
 
-The image has no scheduler, so the container command starts busybox `crond` with one job: `gitlab-backup create` at
-04:00 Pacific, skipping `ci_secure_files`. The tarball (about 250 GB) is uploaded to the Google Cloud Storage bucket
-`nautilus-gitlab`, and local copies older than two days are deleted. The upload goes through the bucket's
-S3-compatible API (`provider` `AWS` with endpoint `storage.googleapis.com` and the bucket's HMAC keys) in 256 MiB parts,
-so a dropped connection retries one part instead of losing the whole tarball. The bucket deletes objects after 95 days.
-
-The job writes a start line, its errors and an exit line to `/var/opt/gitlab/backup.log`, on the state volume so the
-history survives restarts. `gitlab-secrets.json` and the SSH host keys are not part of the tarball; restoring needs
-them too.
+The container command starts busybox `crond` with one job: `gitlab-backup create` at 04:00 Pacific, skipping
+`ci_secure_files`. The tarball (about 250 GB) is uploaded in parts to the Google Cloud Storage bucket `nautilus-gitlab`
+through its S3-compatible API, which keeps it 95 days; local copies older than two days are deleted. The log is
+`/var/opt/gitlab/backup.log`. `gitlab-secrets.json` and the SSH host keys are not in the tarball; restoring needs them
+too.
 
 ## Kubernetes integration and agents
 
 The GitLab agent server (KAS) runs in the GitLab pod (`gitlab_kas['enable'] = true` in `base.rb`).
 Agents connect to `wss://gitlab.nrp-nautilus.io/-/kubernetes-agent/` and CI/CD jobs reach them through
 `https://gitlab.nrp-nautilus.io/-/kubernetes-agent/k8s-proxy/`; the pod's nginx serves both paths, and the ingress
-carries the WebSockets. KAS has the same version as GitLab, so it moves with each upgrade; agents should be updated to
-the same version. Its keys are in `gitlab-secrets.json`.
+carries the WebSockets. KAS upgrades with GitLab; agents should run the same version. Its keys are in
+`gitlab-secrets.json`.
 
 Users install the agent in their own namespace with namespace-scoped rights (the chart's default `cluster-admin`
 binding is turned off), as described in [K8s GitLab Integration](/documentation/userdocs/development/k8s-integration/).
@@ -114,9 +107,8 @@ GitLab Duo runs on the NRP-managed LLMs. Three parts are involved:
 
 - **AI Gateway:** Deployment and Service `ai-gateway` in the `gitlab` namespace, from GitLab's
   `model-gateway:self-hosted-v<version>-ee` image. One container serves the AI Gateway on HTTP port 5052 and the
-  GitLab Duo Agent Platform service on gRPC port 50052. It validates GitLab's tokens against
-  `https://gitlab.nrp-nautilus.io/oauth/discovery/keys` and sends model requests to the model endpoint. Its four JWT
-  keys (RSA 2048) are in Secret `ai-gateway-jwt`. GitLab reaches it in-cluster, set under
+  GitLab Duo Agent Platform service on gRPC port 50052. Its JWT keys are in Secret `ai-gateway-jwt`. GitLab reaches
+  it in-cluster, set under
   **Admin > GitLab Duo > Change configuration**:
   - **Local AI Gateway URL:** `http://ai-gateway.gitlab.svc.cluster.local:5052`
   - **Local URL for the GitLab Duo Agent Platform service:** `ai-gateway.gitlab.svc.cluster.local:50052`, with TLS

@@ -28,7 +28,6 @@ strengths:
   - Reasoning depth is tunable per request with reasoning_effort (low, medium, high, xhigh, max)
 weaknesses:
   - No audio input
-  - Served from vLLM's day-0 build for this model, which is not yet in a vLLM release; evaluating
   - Reasoning runs at max effort by default, which makes answers token-heavy; lower reasoning_effort for simple queries
 bestFor:
   - Agentic coding and tool use over large codebases

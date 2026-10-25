@@ -185,7 +185,7 @@ Run `/connect`, pick `nrp`, and paste your token — or hand it to the backgroun
 
 Nine models, each with its context window, input types, and thinking controls. `qwen3-embedding` is an embedding model rather than a chat model, so it is not listed.
 
-Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id such as `nrp/qwen3#low`, and the `body` a variant sends differs by model: `qwen3` and `qwen3-small` take a top-level `reasoning_effort` (`low`, `medium`, or `xhigh`, the default) and turn thinking off through `chat_template_kwargs.enable_thinking`; `glm-5` and `deepseek-v4-flash` take `reasoning_effort` **inside** `chat_template_kwargs` (`low`, `high`, or `max`, the default), and only `deepseek-v4-flash` can turn thinking off, with `thinking: false`. Without a variant, the server-side default stays in place. `gemma-small` is served without a reasoning parser, so its thinking arrives inline in the answer rather than as a separate reasoning block.
+Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id such as `nrp/qwen3#low`; each model's thinking parameters are on its [model card](/documentation/userdocs/ai/llm-managed/models). Without a variant, the server-side default stays in place.
 
 ```jsonc
 {

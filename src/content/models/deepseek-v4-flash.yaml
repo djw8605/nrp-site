@@ -25,7 +25,6 @@ strengths:
   - 1M context — the largest window in the catalog, shared with glm-5 and minimax — for whole-codebase and long-document work
   - Image input alongside that context — screenshots, figures, and scanned pages
   - Only 16B of 552B parameters active per token, so decoding stays fast for the model's size
-  - A compact FP8 KV cache leaves room for high concurrency at full context
   - Strong reasoning and tool calling
 weaknesses:
   - Images only — no video or audio input

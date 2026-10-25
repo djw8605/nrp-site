@@ -20,7 +20,6 @@ summary: Z.ai's 753B frontier coding model with NVFP4 weights — second in the 
 strengths:
   - Artificial Analysis Intelligence Index of 44.8, second in the catalog behind deepseek-v4-flash; second on Terminal-Bench v2.1, behind qwen3
   - Strong agentic coding — competitive with commercial frontier models
-  - NVFP4 quantization preserves quality within limited VRAM
   - 1M context covers whole codebases and long-document work
 weaknesses:
   - Text-only — no multimodal input
