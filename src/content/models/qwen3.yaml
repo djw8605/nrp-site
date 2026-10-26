@@ -20,9 +20,9 @@ disableReasoningSnippet: 'extra_body={"chat_template_kwargs": {"enable_thinking"
 reasoningEffortSnippet: 'reasoning_effort="low"  # or "medium"; "xhigh" is the default'
 toolCallingDocsUrl: https://recipes.vllm.ai/Qwen/Qwen3.8-Flash-Next
 sortOrder: 10
-summary: Flagship frontier multimodal MoE — a Qwen4-architecture preview, and the catalog's strongest agentic coder.
+summary: Flagship frontier multimodal MoE — a Qwen4-architecture preview, with image and video input and a million-token context window.
 strengths:
-  - Highest Terminal-Bench v2.1 score in the catalog — 86.1%, ahead of glm-5
+  - Terminal-Bench 4.0 of 25.3%, level with minimax (25.8%) on a quarter of its active parameters
   - Multimodal (image + video) alongside text
   - 1M context (262K native, YaRN-extended) for whole-repo and long-document work
   - Only 6B of 180B parameters active per token, so throughput stays high for a frontier model
