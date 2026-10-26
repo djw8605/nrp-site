@@ -116,12 +116,18 @@ GitLab Duo runs on the NRP-managed LLMs. Three parts are involved:
 
   The host is also in the outbound local-request allowlist (**Admin > Settings > Network > Outbound requests**).
 - **Model:** the self-hosted model "Service" (**Admin > GitLab Duo > Configure models for GitLab Duo**) has endpoint
-  `https://ellm.nrp-nautilus.io/v1`, identifier `custom_openai/service` and an LLM API token, and every Duo feature
-  uses it. `service` answers from `deepseek-v4-flash` and falls back through the other models (see
+  `https://ellm.nrp-nautilus.io/v1`, identifier `custom_openai/service` and an LLM API token, and the Duo features
+  are set to it. `service` answers from `deepseek-v4-flash` and falls back through the other models (see
   [Managing models](/documentation/admindocs/ai/managing_models/#fallback-chains-across-models)).
 - **Runner:** foundational flows run on Deployment `gitlab-runner-duo`, an instance runner that takes only jobs tagged
   `gitlab--duo` and runs them with the Kubernetes executor in the `gitlab` namespace. Its token is key `duo` in Secret
   `gitlab-runner-token`.
+
+The Education license includes only GitLab Duo Core. It covers Agentic Chat and flows, not the classic Duo Chat,
+which answers with error M3006; classic Chat on self-hosted models needs paid GitLab Duo Enterprise seats. GitLab
+meters Agentic Chat and flows in GitLab Credits even on the self-hosted model, and Education licenses get no included
+credits, so these features stop once GitLab enforces its limits. Never accept the usage billing terms or buy credits
+in the Customers Portal: that makes the usage billable and cannot be undone.
 
 To check the setup, use the health check on **Admin > GitLab Duo**, or in the GitLab pod:
 
