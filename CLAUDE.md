@@ -47,8 +47,10 @@ separate checkouts. That ordering was incidental, not a safeguard — the exclus
 actually make the two orders equivalent.
 
 **The docs sidebar is hand-maintained.** Adding or removing a page under
-`src/content/docs/Documentation/` requires editing the ~390-line `sidebar` array in `astro.config.ts`
-by hand — it is not generated from the filesystem. New docs pages should be `.mdx`, not `.md`.
+`src/content/docs/Documentation/` requires editing the ~390-line `docsSidebar` array in
+`src/data/docs-sidebar.ts` by hand — it is not generated from the filesystem. New docs pages should be
+`.mdx`, not `.md`. `/llms.txt` (`src/pages/llms.txt.ts`) follows the same array, after the rules for AI
+assistants in `src/data/llms-rules.md`; keep those rules in step with the policy pages.
 
 **Blog posts live at the site root**, not under `/blog/` — `src/config.yaml` sets the post permalink to
 `/%slug%`. `/blog` is the list page.

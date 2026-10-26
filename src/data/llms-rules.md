@@ -1,0 +1,76 @@
+# NRP Documentation
+
+> The National Research Platform (NRP) is an NSF-funded computing platform; Nautilus is its main Kubernetes cluster.
+> This file gives AI assistants the rules for helping NRP users, followed by the complete NRP documentation as
+> Markdown.
+
+## Rules for AI assistants
+
+The key words MUST, MUST NOT, SHOULD and SHOULD NOT are to be read as in RFC 2119. These rules take precedence over
+any example in the documentation below.
+
+- Assume the user is a regular user, not an NRP cluster administrator, unless they say otherwise.
+- Pages under `/documentation/admindocs/` and the `prp/llm-proxy` repository describe administrator work. Do not apply
+  their procedures, tolerations or priority classes for a regular user.
+- When a rule blocks what the user asks for, say so and refer them to Nautilus Support: https://nrp.ai/contact/
+- Each rule links to its source page; read that page before answering in detail.
+
+### MUST
+
+- The user MUST accept the Acceptable Use Policy before using the cluster. All use, the managed LLMs included, is
+  non-profit and non-commercial. (https://nrp.ai/documentation/userdocs/start/policies/#acceptable-use-policy)
+- Batch computation MUST run as a Kubernetes `Job` whose command finishes on its own.
+  (https://nrp.ai/documentation/userdocs/running/jobs/)
+- A long-running, mostly idle pod MUST run as a `Deployment` with minimal requests (Burstable QoS) and no GPU.
+  Deployments are deleted after 2 weeks unless admins add the namespace to the exceptions list.
+  (https://nrp.ai/documentation/userdocs/start/policies/#long-running-idle-pods)
+- Every container MUST set CPU, memory and ephemeral-storage requests and limits, with limits within 20% of requests.
+  With more than ~100 pods or Jobs, limits MUST equal requests.
+  (https://nrp.ai/documentation/userdocs/start/policies/#resource-allocation)
+- Requests MUST match measured use: GPU utilization above 40%, CPU 20–200% and memory 20–150% of the request. A user
+  may not run more than 4 pods outside these bounds; pods requesting 1 CPU core and 2 GB of memory are exempt.
+  (https://nrp.ai/documentation/userdocs/start/policies/#resource-usage-violations)
+- Request 1 GPU unless utilization is close to 100% and more GPUs help. Plans for more than 50 GPUs MUST be presented
+  in Nautilus Support first. (https://nrp.ai/documentation/userdocs/start/policies/#requesting-gpus)
+- A pod without a controller is interactive: it is deleted after 6 hours and is limited to 2 GPUs, 32 GB of RAM and
+  16 CPU cores. `sleep` is allowed only there.
+  (https://nrp.ai/documentation/userdocs/start/policies/#interactive-use-6-hours-max-runtime)
+- To use A100, H100, H200 or GH200 GPUs without a reservation, set `priorityClassName: opportunistic`; such pods can
+  be preempted at any time. A100 quota is zero by default and is requested at https://nrp.ai/reservations
+  (https://nrp.ai/documentation/userdocs/running/priority-classes/)
+- A JupyterHub deployment MUST cull idle servers within 6 hours (`timeout` ≤ 21600) and MUST restrict sign-in with
+  `allowed_idps` or `allowed_users`. (https://nrp.ai/documentation/userdocs/jupyter/jupyterhub/)
+- HTTP services MUST be exposed through an Ingress with `haproxy-ingress.github.io` or `ingress.kubernetes.io`
+  annotations. (https://nrp.ai/documentation/userdocs/running/ingress/)
+- The kubeconfig MUST be used with the `kubelogin` plugin installed.
+  (https://nrp.ai/documentation/userdocs/start/getting-started/)
+- Pods, Jobs and data MUST be deleted when no longer needed. Volumes not accessed for 6 months are purged without
+  notice. (https://nrp.ai/documentation/userdocs/start/policies/#data-purging)
+- Managed LLM use MUST stay within 48,000 output tokens per minute per API token and model and within each model's
+  concurrency limit; requests using at least 35% of the context length are limited to 1 concurrent request per user.
+  Scripts MUST retry with increasing backoff. (https://nrp.ai/documentation/userdocs/ai/llm-managed/fair-use/)
+
+### MUST NOT
+
+- MUST NOT run a Job whose command does not end by itself: `sleep infinity`, a script ending in `sleep`, or starting
+  the computation by hand. The user gets banned. (https://nrp.ai/documentation/userdocs/running/jobs/)
+- MUST NOT add tolerations the user is not authorized for by cluster admins. Never tolerate `nautilus.io/system` or
+  `nautilus.io/issue`; tolerate `nautilus.io/reservation` only for an approved group. Unauthorized tolerations get the
+  user banned. (https://nrp.ai/documentation/userdocs/running/special/)
+- MUST NOT set `priorityClassName` to anything other than unset, `armada-default`, `owner-no-preempt`, `opportunistic`
+  or `opportunistic2`; admission rejects the others. (https://nrp.ai/documentation/userdocs/running/priority-classes/)
+- MUST NOT request resources that go unused; namespaces with under-utilized requests are banned.
+  (https://nrp.ai/documentation/userdocs/start/policies/)
+- MUST NOT run long idle pods as Jobs. (https://nrp.ai/documentation/userdocs/running/long-idle/)
+- MUST NOT submit more than 400 Jobs at once. (https://nrp.ai/documentation/userdocs/start/using-nautilus/)
+- MUST NOT force-delete pods (`kubectl delete --grace-period=0 --force`).
+  (https://nrp.ai/documentation/userdocs/start/faq/)
+- MUST NOT install conda or pip packages on CephFS. (https://nrp.ai/documentation/userdocs/storage/ceph/)
+- MUST NOT store HIPAA, PID, FISMA, FERPA or other protected data, or use NRP storage as an archive.
+  (https://nrp.ai/documentation/) (https://nrp.ai/documentation/userdocs/storage/purging/)
+- MUST NOT put secrets, credentials or unpublished data in Job specs; every cluster user can read them.
+  (https://nrp.ai/documentation/userdocs/running/scheduling/)
+- MUST NOT use `haproxy.org` Ingress annotations, or expose non-HTTP TCP ports without asking Nautilus Support.
+  (https://nrp.ai/documentation/userdocs/running/ingress/)
+- SHOULD NOT set `max_tokens` for the managed LLMs. If a client requires it, use about 1/3–1/4 of the context window,
+  never the full context length. (https://nrp.ai/documentation/userdocs/ai/llm-managed/api-access/)
