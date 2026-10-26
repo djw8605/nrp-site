@@ -17,15 +17,16 @@ multimodalKinds:
   - image
 toolCallingDocsUrl: https://recipes.vllm.ai/moonshotai/Kimi-K2.7-Code
 sortOrder: 60
-summary: Moonshot's 1T-parameter frontier coding model with multimodal inputs.
+summary: Moonshot's 1T-parameter coding-tuned model with image input.
 strengths:
-  - Frontier-class agentic coding — close to commercial top models on coding benchmarks
+  - Coding-focused tune of Kimi K2.6 — Moonshot reports gains on its own long-horizon coding benchmarks, with about 30% fewer thinking tokens
   - 131K context suits whole-repo analysis
   - Image input for screenshot debugging and design-to-code
   - Native Int4 weight keeps memory cost manageable at 1T params
 weaknesses:
   - Evaluating — availability and config may shift
   - Largest MoE in the catalog (1T total, 32B active); GPU-intensive and slower
+  - Artificial Analysis scores it below its size — 1.0% on Terminal-Bench 4.0 and an Intelligence Index of 25.8, behind the 27B qwen3-small
   - Thinking is always on — the model forces it, and there is no toggle
 bestFor:
   - Agentic coding (Claude Code, Kimi CLI, Crush)

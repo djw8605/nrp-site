@@ -41,6 +41,14 @@ const retrieved = new Date(`${BENCHMARK_SOURCE.retrieved}T00:00:00Z`).toLocaleDa
 
 const GRIDLINES = [20, 40, 60, 80, 100];
 
+/**
+ * `.mb-plot`'s height, and the height a bar needs to hold its value label inside
+ * it. A bar shorter than that draws at its true height with the label sitting on
+ * top instead — padding it up to the label would make 0% and 5% look the same.
+ */
+const PLOT_REM = 15;
+const LABEL_REM = 1.9;
+
 /** Round up to the next gridline so the tallest bar never touches the ceiling. */
 const axisMax = (values: number[]) => Math.min(100, Math.ceil(Math.max(...values) / 20) * 20);
 
@@ -77,10 +85,11 @@ const charts = BENCHMARK_METRICS.map((metric) => {
       estimated: metric.key === 'intelligenceIndex' && b.intelligenceIndexEstimated === true,
     }))
     .sort((a, b) => b.value - a.value);
+  const max = axisMax(rows.map((r) => r.value));
   return {
     metric,
-    rows,
-    max: axisMax(rows.map((r) => r.value)),
+    rows: rows.map((r) => ({ ...r, short: (r.value / max) * PLOT_REM < LABEL_REM })),
+    max,
     gutter: gutterRem(rows.map((r) => r.model.displayName)),
   };
 });
@@ -138,7 +147,7 @@ const fmt = (v: number | null, unit: string) => (v == null ? '—' : `${v.toFixe
                   }`}
                 >
                   <div
-                    class:list={['mb-bar', { 'is-estimated': r.estimated }]}
+                    class:list={['mb-bar', { 'is-estimated': r.estimated, 'is-short': r.short }]}
                     style={`height:${(r.value / max) * 100}%;--mb-fill:${r.brand.color}`}
                   >
                     <span class="mb-value" aria-hidden="true">{`${Math.round(r.value)}${metric.unit}`}</span>
@@ -327,6 +336,7 @@ const fmt = (v: number | null, unit: string) => (v == null ? '—' : `${v.toFixe
     display: flex;
     align-items: flex-end;
     gap: 0.5rem;
+    /* Keep in step with `PLOT_REM` in the frontmatter. */
     height: 15rem;
     border-block-end: 1px solid var(--sl-color-gray-5);
   }
@@ -347,9 +357,8 @@ const fmt = (v: number | null, unit: string) => (v == null ? '—' : `${v.toFixe
   }
 
   .mb-bar {
+    position: relative;
     width: 100%;
-    /* Keeps the value label inside the bar even for the shortest one. */
-    min-height: 1.9rem;
     border-radius: 0.2rem 0.2rem 0 0;
     background-color: var(--mb-fill);
   }
@@ -367,6 +376,16 @@ const fmt = (v: number | null, unit: string) => (v == null ? '—' : `${v.toFixe
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--mb-bar-ink);
+  }
+
+  /* Too short to hold its label (see `LABEL_REM`): the label sits on the bar in
+     text colour, since the bar fill is no longer behind it. */
+  .mb-bar.is-short .mb-value {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    padding-block: 0 0.25rem;
+    color: var(--sl-color-white);
   }
 
   .mb-axis {
