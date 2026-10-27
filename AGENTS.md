@@ -49,8 +49,11 @@ actually make the two orders equivalent.
 **The docs sidebar is hand-maintained.** Adding or removing a page under
 `src/content/docs/Documentation/` requires editing the ~390-line `docsSidebar` array in
 `src/data/docs-sidebar.ts` by hand — it is not generated from the filesystem. New docs pages should be
-`.mdx`, not `.md`. `/llms.txt` (`src/pages/llms.txt.ts`) follows the same array, after the rules for AI
-assistants in `src/data/llms-rules.md`; keep those rules in step with the policy pages.
+`.mdx`, not `.md`.
+
+**`/llms.txt`, `/llms-full.txt` and `/llms-small.txt` come from the `starlight-llms-txt` plugin**, configured
+in `astro.config.ts`. `/llms.txt` is the rules for AI assistants in `src/data/llms-rules.md` plus links to the other
+two, which carry the docs; the rules appear in `/llms.txt` only. Keep them in step with the policy pages.
 
 **Blog posts live at the site root**, not under `/blog/` — `src/config.yaml` sets the post permalink to
 `/%slug%`. `/blog` is the list page.

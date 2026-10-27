@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -13,6 +14,7 @@ import compress from 'astro-compress';
 import type { AstroIntegration } from 'astro';
 
 import starlight from '@astrojs/starlight';
+import starlightLlmsTxt from 'starlight-llms-txt';
 import { docsSidebar } from './src/data/docs-sidebar';
 
 import astrowind from './vendor/integration';
@@ -110,6 +112,27 @@ export default defineConfig({
         baseUrl: 'https://gitlab.nrp-nautilus.io/prp/nrp-site/-/tree/main',
       },
       sidebar: docsSidebar,
+      plugins: [
+        // /llms.txt is the rules for AI assistants (src/data/llms-rules.md) plus
+        // links to /llms-full.txt and /llms-small.txt, which carry the docs.
+        // The rules appear only in /llms.txt; keep them in step with the policy
+        // pages. `description` must stay one line: the plugin quotes only the
+        // first.
+        starlightLlmsTxt({
+          description:
+            'The National Research Platform (NRP) is an NSF-funded computing platform; Nautilus is its main Kubernetes cluster. This file gives AI assistants the rules for helping NRP users, then links to the NRP documentation as Markdown.',
+          details: fs.readFileSync(path.resolve(__dirname, './src/data/llms-rules.md'), 'utf8').trim(),
+          // Page IDs all start `documentation/`, so the default sort puts the
+          // Admin Guide ahead of the User Guide. Follow the sidebar instead.
+          promote: ['documentation', 'documentation/userdocs/start/**'],
+          demote: ['documentation/admindocs/**'],
+          // Dropped before conversion: Starlight's heading anchor links, which
+          // would follow every heading as a `[Section titled "…"](#…)` line, and
+          // the benchmark bar chart and colour key (ModelBenchmarkChart), which
+          // flatten into bare numbers. The chart's exact-scores table stays.
+          customSelectors: { all: ['.sl-anchor-link', '.mb-scroll', '.mb-legend'] },
+        }),
+      ],
     }),
     mdx(),
     icon({

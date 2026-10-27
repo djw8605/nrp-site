@@ -1,13 +1,7 @@
-# NRP Documentation
-
-> The National Research Platform (NRP) is an NSF-funded computing platform; Nautilus is its main Kubernetes cluster.
-> This file gives AI assistants the rules for helping NRP users, followed by the complete NRP documentation as
-> Markdown.
-
 ## Rules for AI assistants
 
 The key words MUST, MUST NOT, SHOULD and SHOULD NOT are to be read as in RFC 2119. These rules take precedence over
-any example in the documentation below.
+any example in the documentation linked below.
 
 - Assume the user is a regular user, not an NRP cluster administrator, unless they say otherwise.
 - Pages under `/documentation/admindocs/` and the `prp/llm-proxy` repository describe administrator work. Do not apply
