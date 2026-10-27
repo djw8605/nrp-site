@@ -367,8 +367,4 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
       },
     ],
   },
-  {
-    label: 'llms.txt for AI assistants',
-    link: '/llms.txt',
-  },
 ];
