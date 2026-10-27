@@ -10,10 +10,6 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
     link: 'documentation/',
   },
   {
-    label: 'llms.txt for AI assistants',
-    link: '/llms.txt',
-  },
-  {
     label: 'User Guide',
     items: [
       {
@@ -370,5 +366,9 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
         ],
       },
     ],
+  },
+  {
+    label: 'llms.txt for AI assistants',
+    link: '/llms.txt',
   },
 ];
