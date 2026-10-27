@@ -1,5 +1,7 @@
-// Simple proxy to bypass CORS
-export const prerender = false;
+// Simple proxy to bypass CORS. The site is fully static (no server adapter), so
+// this runs once at build time and ships as a JSON snapshot, not a live proxy.
+// It always did: Astro 4 silently ignored the `prerender = false` this file used
+// to export, and Astro 5+ refuses to build with it.
 
 export async function GET() {
   try {

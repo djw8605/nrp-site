@@ -25,7 +25,7 @@ function walk(items: SidebarItem[], trail: string[], visit: (link: string, label
 export const GET: APIRoute = async ({ site }) => {
   const origin = (site?.origin ?? 'https://nrp.ai').replace(/\/$/, '');
   const entries = (await getCollection('docs')).filter((e) => !e.data.draft);
-  const bySlug = new Map<string, CollectionEntry<'docs'>>(entries.map((e) => [e.slug, e]));
+  const bySlug = new Map<string, CollectionEntry<'docs'>>(entries.map((e) => [e.id, e]));
   const models = (await getCollection('models')).map((m) => m.data).sort((a, b) => a.sortOrder - b.sortOrder);
 
   const pages: Page[] = [];
@@ -42,7 +42,7 @@ export const GET: APIRoute = async ({ site }) => {
     if (!pages.some((p) => p.entry === entry)) pages.push({ entry, section: 'Not in the sidebar' });
   }
 
-  const url = (e: CollectionEntry<'docs'>) => `${origin}/${e.slug}/`;
+  const url = (e: CollectionEntry<'docs'>) => `${origin}/${e.id}/`;
   const out: string[] = [rules.trim(), '', '## Contents', ''];
   for (const { entry } of pages) {
     const d = entry.data.description;
@@ -54,7 +54,7 @@ export const GET: APIRoute = async ({ site }) => {
     out.push('', '---', '', `# ${entry.data.title}`, '', `- URL: ${url(entry)}`);
     if (section) out.push(`- Section: ${section}`);
     if (entry.data.description) out.push(`- Description: ${entry.data.description}`);
-    out.push('', mdxToMarkdown(entry.body, { site: origin, models }));
+    out.push('', mdxToMarkdown(entry.body ?? '', { site: origin, models }));
   }
 
   return new Response(out.join('\n') + '\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

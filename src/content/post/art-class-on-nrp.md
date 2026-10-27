@@ -52,9 +52,7 @@ The integration pattern these encode:
 3. **Model auto-discovery.** Rather than hard-coding a model name, the base Worker queries NRP's `/v1/models` on each call and picks the first available vision-capable model from a priority list (`gemma-small → gemma3 → qwen3-small → qwen3 → kimi → glm-4.5v`), caching the choice for a few minutes. When NRP rotates a model out, the piece self-heals instead of breaking mid-show.
 4. **The front end ships on NRP GitLab Pages.** Each student forked into `gitlab.nrp-nautilus.io`, and the `.gitlab-ci.yml` deployed the static page to `*.pages.nrp-nautilus.io`.
 
-:::note
-The Gorilla Date base repo includes a full step-by-step Cloudflare + Discord setup guide and a health-check endpoint that reports whether every secret and binding is wired correctly. It is worth reading as a reference for *any* "static site that needs to call NRP inference without leaking a token" project.
-:::
+> **Note:** The Gorilla Date base repo includes a full step-by-step Cloudflare + Discord setup guide and a health-check endpoint that reports whether every secret and binding is wired correctly. It is worth reading as a reference for *any* "static site that needs to call NRP inference without leaking a token" project.
 
 The result is that a non-systems audience — visual-arts undergraduates — shipped a dozen real-time, GPU-backed inference applications without ever touching a Kubernetes manifest. The hard parts (where the model runs, how it scales, how the token stays secret) were abstracted into a forkable template.
 
@@ -118,9 +116,7 @@ Twelve final pieces went up. The recurring move across them is to dress an arbit
 
 ![Honesty vs Friend — warm, hand-drawn student art (extended with AI assistance, by the artist's own account) frames five everyday scenarios that pit honesty against loyalty.](~/assets/images/posts/art-class-on-nrp-opt1.png)
 
-:::note
-Student demos come and go as deployments and tokens cycle — some live links above may be intermittent. The public GitLab repositories on `gitlab.nrp-nautilus.io` are the durable record of the work.
-:::
+> **Note:** Student demos come and go as deployments and tokens cycle — some live links above may be intermittent. The public GitLab repositories on `gitlab.nrp-nautilus.io` are the durable record of the work.
 
 ---
 

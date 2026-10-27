@@ -89,7 +89,9 @@ export interface MetaDataTwitter {
 }
 
 export interface Image {
-  src: string;
+  // A local import (ImageMetadata) is what lets <Image> optimize it; /partners
+  // passes those.
+  src: string | ImageMetadata;
   alt?: string;
 }
 

@@ -1,4 +1,7 @@
-import { z, defineCollection } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+import { docsLoader } from '@astrojs/starlight/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
 
 const metadataDefinition = () =>
@@ -7,7 +10,7 @@ const metadataDefinition = () =>
       title: z.string().optional(),
       ignoreTitleTemplate: z.boolean().optional(),
 
-      canonical: z.string().url().optional(),
+      canonical: z.url().optional(),
 
       robots: z
         .object({
@@ -47,6 +50,7 @@ const metadataDefinition = () =>
     .optional();
 
 const postCollection = defineCollection({
+  loader: glob({ pattern: ['*.md', '*.mdx'], base: 'src/content/post' }),
   schema: z.object({
     publishDate: z.date().optional(),
     updateDate: z.date().optional(),
@@ -65,12 +69,12 @@ const postCollection = defineCollection({
 });
 
 const modelsCollection = defineCollection({
-  type: 'data',
+  loader: glob({ pattern: '*.yaml', base: 'src/content/models' }),
   schema: z.object({
     id: z.string(),
     displayName: z.string(),
     huggingfaceId: z.string(),
-    huggingfaceUrl: z.string().url(),
+    huggingfaceUrl: z.url(),
     status: z.enum(['main', 'evaluating', 'deprecated']),
     badges: z.object({
       tool: z.boolean().default(false),
@@ -87,7 +91,7 @@ const modelsCollection = defineCollection({
     enableReasoningSnippet: z.string().optional(),
     preserveReasoningSnippet: z.string().optional(),
     reasoningEffortSnippet: z.string().optional(),
-    toolCallingDocsUrl: z.string().url().optional(),
+    toolCallingDocsUrl: z.url().optional(),
     isEmbedding: z.boolean().default(false),
     sortOrder: z.number(),
     summary: z.string(),
@@ -99,6 +103,6 @@ const modelsCollection = defineCollection({
 
 export const collections = {
   post: postCollection,
-  docs: defineCollection({ schema: docsSchema() }),
+  docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
   models: modelsCollection,
 };
