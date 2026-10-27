@@ -671,7 +671,7 @@ An issue with tensor parallelism is that the KV cache is duplicated to each GPU 
 
 #### Expert Parallelism
 
-**Abstract:** When tensor parallelism (`--tensor-parallel-size`) is combined with expert parallelism (`--enable-expert-parallel --enable-ep-weight-filter` in vLLM, or the same `--expert-parallel-size` size as `--tensor-parallel-size` in SGLang) in an Mixture of Experts (MoE) model, the LLM engine (vLLM/SGLang) only shards dense attention layers within the model, and allocates whole expert layers into each GPU instead of sharding them, improving maximum total throughput.
+**Abstract:** When tensor parallelism (`--tensor-parallel-size`) is combined with expert parallelism (`--enable-expert-parallel --enable-ep-weight-filter` in vLLM, or the same `--expert-parallel-size` size as `--tensor-parallel-size` in SGLang) in an Mixture of Experts (MoE) model, the LLM engine (vLLM/SGLang) only shards dense attention layers within the model, and allocates whole expert layers into each GPU instead of sharding them, improving maximum total throughput. This is a recommended option to enable with Mixture of Experts (MoE) models, unless there are problems.
 
 For Mixture of Experts (MoE) models, tensor parallelism without expert parallelism shards all expert layers equally in each GPU, while tensor parallelism with expert parallelism loads different individual expert layers onto each GPU.
 
