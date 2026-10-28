@@ -61,7 +61,7 @@ Example (set `HF_TOKEN` after agreeing to the model's license in Hugging Face if
 └────────────────┴────────────────────────────────────────────────┘
 ```
 
-Two caveats show in this output. `hf-mem` counts each packed NVFP4 byte (`U8`) as one parameter, so it reports 246.64B parameters for a 428B-parameter model; read the GiB figures, not the parameter count. And the KV cache estimate (120 GiB for 1,048,576 tokens) is low for this model: the deployment below holds 1,988,864 tokens in 357 GiB of KV cache across eight GPUs, about 188 GiB per million tokens.
+Two caveats show in this output. `hf-mem` counts each packed NVFP4 byte (`U8`) as one parameter, so it reports 246.64B parameters for a 428B-parameter model; read the GiB figures, not the parameter count. And the KV cache estimate (120 GiB for 1,048,576 tokens) is low for this model: the deployment below holds 1,863,680 tokens in about 337 GiB of KV cache across eight GPUs, about 190 GiB per million tokens.
 
 **IMPORTANT:** The KV cache estimate is likely inaccurate in many cases, **especially due to models that can take more context by using sliding window attention (SWA)**. Read the Hugging Face description of the model to see whether sliding window attention (SWA) is used within the model.
 
@@ -152,7 +152,7 @@ spec:
         # Refer to the documentation for detailed setup; add `--enable-expert-parallel --enable-ep-weight-filter` in MoE models for better maximum total throughput
         # The NRP deployment also patches the minimax_m3 reasoning parser before `vllm serve`, so that streamed responses split reasoning from content (vllm-project/vllm#50549); see inference-pool/minimax-vllm-statefulset.yaml in llm-proxy
         - |
-          vllm serve MiniMaxAI/MiniMax-M3.1-Flash --port 5000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --api-server-count 8 --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --block-size 128 --disable-hybrid-kv-cache-manager --max-num-seqs 64 --gpu-memory-utilization 0.955 --max-model-len 1048576 --max-num-batched-tokens 8192 --kv-cache-dtype bfloat16 --mm-processor-cache-gb 8 --mm-processor-cache-type shm --enable-auto-tool-choice --tool-call-parser minimax_m3 --reasoning-parser minimax_m3 --default-chat-template-kwargs '{"reasoning_effort":"max"}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
+          vllm serve MiniMaxAI/MiniMax-M3.1-Flash --port 5000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --api-server-count 8 --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --block-size 128 --disable-hybrid-kv-cache-manager --max-num-seqs 256 --gpu-memory-utilization 0.93 --max-model-len 1048576 --max-num-batched-tokens 8192 --kv-cache-dtype bfloat16 --mm-processor-cache-gb 8 --mm-processor-cache-type shm --enable-auto-tool-choice --tool-call-parser minimax_m3 --reasoning-parser minimax_m3 --default-chat-template-kwargs '{"reasoning_effort":"max"}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
         command:
         - bash
         - -c
@@ -744,17 +744,18 @@ It runs as one vLLM instance across two 4x H100 (80 GB) nodes with `--tensor-par
 - **One node (TP4) does not reach the full context.** The weights take 71.94 GiB per GPU, and memory profiling then runs out of memory on a 4.03 GiB FlashMLA prefill workspace, which grows with `--max-model-len`, before any KV cache is sized. Decode context parallelism (`--decode-context-parallel-size`) shards the KV cache, not this workspace, so it does not help here.
 - **Tensor parallelism across both nodes (TP8) is too slow.** Every all-reduce then crosses 25 GbE TCP, and a TP8 trial on these nodes decoded at 23-28 tokens/s for a single request, against 111.6 tokens/s for PP2 x TP4.
 
-With PP2 x TP4 the first stage holds 26.35 GiB and the second about 47 GiB of weights per GPU. Within a stage, tensor parallelism duplicates the single latent KV head on all four GPUs, while pipeline parallelism splits the KV cache by layer between the stages. With `--kv-cache-dtype fp8` and `--gpu-memory-utilization 0.85`, the pool holds 6,615,756 tokens, 6.3 times the full context. `--engram-config '{"cpu_offload":true}'` keeps the Engram tables in pinned host memory instead of VRAM.
+With PP2 x TP4 the first stage holds 26.35 GiB and the second about 47 GiB of weights per GPU. Within a stage, tensor parallelism duplicates the single latent KV head on all four GPUs, while pipeline parallelism splits the KV cache by layer between the stages. With `--kv-cache-dtype fp8` and `--gpu-memory-utilization 0.85`, the pool holds 4,448,125 tokens, 4.2 times the full context. `--engram-config '{"cpu_offload":true}'` keeps the Engram tables in pinned host memory instead of VRAM.
 
 Three settings this layout needs:
 
-- **`VLLM_PP_LAYER_PARTITION=14,26`.** The even 20/20 split fails on this model: the second stage would start exactly at the decoder-replay layers, its first layer range would be empty, and vLLM asserts in `_run_layers`. 14/26 is one of the splits benchmarked upstream ([vllm-project/vllm#63106](https://github.com/vllm-project/vllm/pull/63106)). The partition must add up to `num_hidden_layers` (40).
+- **`VLLM_PP_LAYER_PARTITION=14,26`.** The even 20/20 split fails on this model: the second stage would start exactly at the decoder-replay layers, its first layer range would be empty, and vLLM asserts in `_run_layers`. `--no-swa-bounded-replay` avoids that assert, but 20/20 then fails on the first long prefill (`NCCL error: invalid usage` in the pipeline receive), so keep bounded replay on. Each stage must also start at an entry of `kv_source_layer_ids` in `config.json` (`[2, 8, 14, 20]`), because the layers after each source share its compressed KV and vLLM does not split such a group across stages. That leaves 2/38, 8/32 and 14/26, and 14/26 puts the most layers on the first stage, which matters because the second stage also holds the LM head and sizes the KV cache pool. The partition must add up to `num_hidden_layers` (40).
 - **No `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`.** Each tensor-parallel group sits inside one node, so vLLM's custom all-reduce is on, and it fails (`custom_all_reduce.cuh:164 invalid argument`) on expandable-segment memory. Use `--disable-custom-all-reduce` if expandable segments are ever needed.
 - **`--gpu-memory-utilization 0.85`, not higher.** At 0.92 the first real request died on a 512 MiB allocation (`_fused_qnorm_rope_kv_insert`) that memory profiling does not reserve. The KV cache pool is large enough at 0.85.
 
 Both StatefulSets start `vllm serve` through the multi-node supervisor described in [Keeping a multi-node pair recoverable](#keeping-a-multi-node-pair-recoverable) below, so that a restart on either side restarts the pair together; create its ConfigMap first. For more than one worker, raise the worker StatefulSet's `replicas` and `--nnodes`, and add one `--peer` per worker pod to the head's supervisor line. Other parts of the manifest:
 
 - **`updateStrategy: OnDelete`.** Loading takes 25-30 minutes, so a template change (for example adding the pool label) should not restart the pair by itself. Delete the pods to roll it; the supervisor restarts the pair together.
+- **`--cpu-distributed-timeout-seconds 7200`.** After loading its weights, each stage waits at a gloo barrier for the other. A pod that moves to another node reads its checkpoint from a cold page cache, which can take longer than gloo's default 1800 s, and the head then fails with `Timed out waiting 1800000ms for send operation to complete` while the worker is still loading.
 - **Only the head joins the InferencePool.** The head carries `service-group: deepseek-v4-flash-h100`, the selector of `InferencePool/deepseek-v4-flash-h100`, and `component: llm`. The worker serves no API, so it carries neither label and stays out of the pool and the ServiceMonitor.
 - **The head and the worker never share a node** (`podAntiAffinity` on `kubernetes.io/hostname`), since each needs all four GPUs of a node.
 - **Pre-filled claims.** Each pod mounts an existing `rook-ceph-block` claim by name, filled with the checkpoint before the first start, rather than a `volumeClaimTemplate`. `--prepare` still runs `hf download` on every start and returns quickly when the files are present.
@@ -868,7 +869,7 @@ spec:
           exec python3 /opt/multinode/multinode_supervisor.py --role head \
             --peer deepseek-v41-flash-vllm-worker-0.$SVC \
             --prepare 'hf download deepseek-ai/DeepSeek-V4.1-Flash-1017 --cache-dir /workspace/.cache/huggingface/hub' \
-            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1017 --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank 0 --master-addr $MASTER_ADDR --master-port 29501 --api-server-count 8 --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 256 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
+            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1017 --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank 0 --master-addr $MASTER_ADDR --master-port 29501 --api-server-count 8 --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 512 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --cpu-distributed-timeout-seconds 7200 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
         command:
         - bash
         - -c
@@ -906,7 +907,7 @@ spec:
         envFrom:
         - configMapRef:
             name: qwen-vllm-inference-config
-        image: vllm/vllm-openai@sha256:1440cb63fac5fa19040c295fcd5c6e6d551a506aa72a68fe3425cfd6ef8cf4b8
+        image: vllm/vllm-openai@sha256:2e735ffeef26457f8a3ff44a62ae182870b10af37adc06ecbb08baca152365c6
         imagePullPolicy: IfNotPresent
         # Equal to the Service name in vllm-services.yaml: the status page keys on
         # namespace/container.
@@ -1048,7 +1049,7 @@ spec:
           exec python3 /opt/multinode/multinode_supervisor.py --role worker \
             --peer $MASTER_ADDR \
             --prepare 'hf download deepseek-ai/DeepSeek-V4.1-Flash-1017 --cache-dir /workspace/.cache/huggingface/hub' \
-            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1017 --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank $RANK --master-addr $MASTER_ADDR --master-port 29501 --headless --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 256 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}'
+            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1017 --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank $RANK --master-addr $MASTER_ADDR --master-port 29501 --headless --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 512 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --cpu-distributed-timeout-seconds 7200 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}'
         command:
         - bash
         - -c
@@ -1077,7 +1078,7 @@ spec:
         envFrom:
         - configMapRef:
             name: qwen-vllm-inference-config
-        image: vllm/vllm-openai@sha256:1440cb63fac5fa19040c295fcd5c6e6d551a506aa72a68fe3425cfd6ef8cf4b8
+        image: vllm/vllm-openai@sha256:2e735ffeef26457f8a3ff44a62ae182870b10af37adc06ecbb08baca152365c6
         imagePullPolicy: IfNotPresent
         name: deepseek-v41-flash-vllm-worker
         ports:
