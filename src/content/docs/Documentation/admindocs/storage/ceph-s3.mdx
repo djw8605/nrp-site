@@ -194,9 +194,22 @@ A fourth RGW realm, `ha`, spans all three Ceph clusters as one zonegroup with th
 - `nautiluss3`, `centrals3` and `easts3` are untouched. The realm shares only the RADOS clusters and `.rgw.root`; its users, buckets, pools (`ha-<zone>.rgw.*`) and daemons are separate.
 - Each zone stores 3+2 erasure-coded data and all three keep a copy, so every byte costs about 5x raw capacity. The ceiling is the smallest free data pool of the three (west, about 127 TiB in September 2026). There are no quotas; gate by credential issuance.
 - Bucket and user create/delete go to the master zone. If west is down, object reads and writes fail over, but those metadata operations fail until west returns or another zone is promoted.
-- `s3-ha.nrp-nautilus.io` probes `GET /healthcheck/ok` on every zone (a public object in bucket `healthcheck`, owned by user `healthcheck`, replicated like any other); a zone whose data pool cannot serve it is dropped within 15 seconds. Do not delete that bucket or user.
-- The probe reads one object, so it catches a zone whose storage is gone, not a partial OSD outage that leaves that object's PG active. The per-zone `rook-ceph-rgw-ha.<namespace>:7480` URLs are single-zone; only `s3-ha` fails over.
-- To test failover or hold west out of rotation, delete west's RADOS copy of the probe head (`rados -p ha-west.rgw.buckets.data rm <healthcheck bucket marker>_ok`); a new PUT of `healthcheck/ok` through `s3-ha` lands on the active zone and syncs back.
+- `s3-ha.nrp-nautilus.io` is the `rook/ha-s3` ingress. Its backend is west's `rook-ceph-rgw-ha` Service, and `ha-central` and `ha-east` are `backup` servers in its `config-backend` annotation: HAProxy sends traffic to them only while no west server is in rotation, and then only to the first healthy one (central, then east). Every server is probed with `GET /healthcheck/ok` (a public object in bucket `healthcheck`, owned by user `healthcheck`, replicated like any other); a server that fails three probes in a row is dropped within 15 seconds. A west RGW pod that fails its readiness probe also leaves rotation, because its endpoint turns NotReady. Do not delete that bucket or user.
+- The probe reads one object, so it catches a zone whose storage is gone, not a partial OSD outage that leaves that object's PG active. On 2026-10-28 the OSDs of the two `ucr` hosts of `rook` stayed down for six hours after a reboot, because their OSD pods could not schedule past leftover NoSchedule taints ([Node Management](/documentation/admindocs/cluster/node-mgmt/#special-instructions-to-reboot-ceph-nodes)). 2 of the 32 PGs of `ha-west.rgw.buckets.data` (3+2, `min_size` 4, one shard per host) lost a shard on each host and went inactive. The probe and most small objects still read, while large objects such as container image layers hung, and the west RGWs went in and out of readiness, so traffic swung between west and central. The backend's `timeout server` is 6h and nothing retries a hung request, so clients waited for their own timeouts. The per-zone `rook-ceph-rgw-ha.<namespace>:7480` URLs are single-zone; only `s3-ha` fails over.
+- To test failover or hold west out of rotation, delete west's RADOS copy of the probe head (`rados -p ha-west.rgw.buckets.data rm <healthcheck bucket marker>_ok`); a new PUT of `healthcheck/ok` through `s3-ha` lands on the active zone and syncs back. When west's RGWs or PGs are too degraded for that, point the ingress at a Service with no endpoints instead (below); HAProxy then serves from `ha-central`, or from `ha-east` if central is down, within about 10 seconds.
 - The `resharding` zonegroup feature is enabled, so dynamic resharding works; each zone's two RGWs have a PodDisruptionBudget `rook-ceph-rgw-ha` (`minAvailable: 1`).
 
-From the West control pod, `radosgw-admin sync status --rgw-realm=ha` shows sync state, and `radosgw-admin zonegroup get --rgw-realm=ha --rgw-zonegroup=ha` must show `sync_from_all: true` on every zone.
+Hold west out of rotation, and fail back:
+
+```bash
+# hold west out: the new Service selects app=ha-s3-west-drained, which no pod has
+kubectl -n rook create service clusterip ha-s3-west-drained --tcp=7480:7480
+kubectl -n rook patch ingress ha-s3 --type=json -p '[{"op":"replace","path":"/spec/rules/0/http/paths/0/backend/service/name","value":"ha-s3-west-drained"}]'
+# fail back
+kubectl -n rook patch ingress ha-s3 --type=json -p '[{"op":"replace","path":"/spec/rules/0/http/paths/0/backend/service/name","value":"rook-ceph-rgw-ha"}]'
+kubectl -n rook delete service ha-s3-west-drained
+```
+
+Fail back only when both west RGW pods are ready, `ceph pg dump_stuck inactive` on west lists nothing, and `radosgw-admin sync status` on west reports `data is caught up with source` for both other zones, because writes made during the failover land on central.
+
+From the West control pod, `radosgw-admin sync status --rgw-realm=ha` shows sync state (run it on west: on central and east it waits on the master zone and hangs while west is degraded), and `radosgw-admin zonegroup get --rgw-realm=ha --rgw-zonegroup=ha` must show `sync_from_all: true` on every zone.

@@ -3,6 +3,10 @@ title: Nodes
 description: "Upgrade Kubernetes, CRIO, and OS packages on individual nodes with the Ansible upgrade playbooks."
 ---
 
+:::caution
+If an upgrade reboots a node with `rook-ceph-osd-*` pods, follow [Special Instructions to Reboot Ceph Nodes](/documentation/admindocs/cluster/node-mgmt/#special-instructions-to-reboot-ceph-nodes): one Ceph node at a time, and no `nautilus.io/upgrading` or `nautilus.io/issue` NoSchedule taint left on the node once it is back, or its OSDs cannot start.
+:::
+
 ## Upgrade compute nodes
 
 ### Upgrade GPU driver

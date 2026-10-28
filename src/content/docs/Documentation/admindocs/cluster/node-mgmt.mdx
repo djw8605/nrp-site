@@ -13,7 +13,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 ### Key Considerations
 
-1. Check if the node has any `rook-ceph-osd-*` pods. Verify the health of the corresponding Ceph cluster and [bring down one node at a time](#special-instruction-to-reboot-ceph-nodes).
+1. Check if the node has any `rook-ceph-osd-*` pods. Verify the health of the corresponding Ceph cluster and [bring down one node at a time](#special-instructions-to-reboot-ceph-nodes).
 2. Check for `haproxy-ingress-*` pods. If the node will be down for an extended period, disable its record in [Constellix DNS](https://dns.constellix.com/).
 3. Check if the node has the `nautilus.io/linstor-server` label. This node serves as a Linstor server. Some Linstor servers are redundant, while others are critical.
 4. Check if the node has the `nautilus.io/bgp-speaker` label. There are two nodes used for MetalLB IPs—ensure one remains active.
@@ -60,6 +60,21 @@ watch ceph health detail
 ```
 
 Wait until `[WRN] OSD_DOWN: 1 osds down` disappears from the `ceph health detail` output before rebooting the next node.
+
+If `OSD_DOWN` does not clear once the node is back, look for its OSD pods stuck in `Pending`:
+
+```bash
+kubectl get pods -n <namespace> -o wide | grep rook-ceph-osd | grep -v Running
+```
+
+`kubectl describe pod` on one of them reports `untolerated taint(s)` when a NoSchedule taint other than the storage ones is still on the node, such as `nautilus.io/upgrading` or `nautilus.io/issue`. Of the `nautilus.io` taints, the OSD pods of `rook` tolerate only `nautilus.io/system=storage`, `nautilus.io/ceph`, `nautilus.io/science-dmz` and `nautilus.io/reservation`, so after a reboot they cannot start while such a taint remains, and the node's OSDs stay down. The operator's `osd-prepare` pod for that node stays `Pending` as well, so its OSD provisioning times out after 20 minutes and the CephCluster stays `Progressing`. Remove the taint, wait until the OSD pods are `Running` and `ceph osd stat` shows every OSD up, then put the taint back; a NoSchedule taint does not evict pods that are already running.
+
+```bash
+kubectl taint node <node> nautilus.io/upgrading:NoSchedule-        # remove
+kubectl taint node <node> nautilus.io/upgrading=true:NoSchedule    # put back once the OSDs are up
+```
+
+Ceph does not mark OSDs out on its own when a whole rack or larger CRUSH subtree is down (`mon_osd_down_out_subtree_limit` is `rack`), so nothing re-replicates while a site is down. A pool whose failure domain is `host` can place two copies or erasure-code shards of a placement group at one site that has two storage hosts; while that site is down, those placement groups are below `min_size` and stop serving I/O.
 
 ## Recycling a node
 
