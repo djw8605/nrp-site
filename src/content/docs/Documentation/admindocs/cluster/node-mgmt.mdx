@@ -67,11 +67,11 @@ If `OSD_DOWN` does not clear once the node is back, look for its OSD pods stuck 
 kubectl get pods -n <namespace> -o wide | grep rook-ceph-osd | grep -v Running
 ```
 
-`kubectl describe pod` on one of them reports `untolerated taint(s)` when a NoSchedule taint other than the storage ones is still on the node, such as `nautilus.io/upgrading` or `nautilus.io/issue`. Of the `nautilus.io` taints, the OSD pods of `rook` tolerate only `nautilus.io/system=storage`, `nautilus.io/ceph`, `nautilus.io/science-dmz` and `nautilus.io/reservation`, so after a reboot they cannot start while such a taint remains, and the node's OSDs stay down. The operator's `osd-prepare` pod for that node stays `Pending` as well, so its OSD provisioning times out after 20 minutes and the CephCluster stays `Progressing`. Remove the taint, wait until the OSD pods are `Running` and `ceph osd stat` shows every OSD up, then put the taint back; a NoSchedule taint does not evict pods that are already running.
+Since 2026-10-28, Gatekeeper gives Rook OSD and `osd-prepare` pods NoSchedule tolerations for `nautilus.io/upgrading`, `nautilus.io/issue` and cordon (`node.kubernetes.io/unschedulable`) when they are created (`mutations/rook-osd-tolerations.yaml` in [prp/gatekeeper](https://gitlab.nrp-nautilus.io/prp/gatekeeper), applied by its CI), so those taints no longer keep a rebooted node's OSDs down. Any other NoSchedule taint still does, for example `remediation.medik8s.io/self-node-remediation`, and `kubectl describe pod` on a stuck OSD pod then reports `untolerated taint(s)`. The operator's `osd-prepare` pod for that node stays `Pending` as well, so its OSD provisioning times out after 20 minutes and the CephCluster stays `Progressing`. Once whatever placed the taint is done with the node, remove it, wait until the OSD pods are `Running` and `ceph osd stat` shows every OSD up, then put it back; a NoSchedule taint does not evict pods that are already running. A pod that was already `Pending` before a toleration existed has to be deleted, so that its ReplicaSet creates one that has it.
 
 ```bash
-kubectl taint node <node> nautilus.io/upgrading:NoSchedule-        # remove
-kubectl taint node <node> nautilus.io/upgrading=true:NoSchedule    # put back once the OSDs are up
+kubectl taint node <node> <key>:NoSchedule-              # remove
+kubectl taint node <node> <key>=<value>:NoSchedule       # put back once the OSDs are up
 ```
 
 Ceph does not mark OSDs out on its own when a whole rack or larger CRUSH subtree is down (`mon_osd_down_out_subtree_limit` is `rack`), so nothing re-replicates while a site is down. A pool whose failure domain is `host` can place two copies or erasure-code shards of a placement group at one site that has two storage hosts; while that site is down, those placement groups are below `min_size` and stop serving I/O.

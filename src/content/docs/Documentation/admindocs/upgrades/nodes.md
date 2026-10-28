@@ -4,7 +4,7 @@ description: "Upgrade Kubernetes, CRIO, and OS packages on individual nodes with
 ---
 
 :::caution
-If an upgrade reboots a node with `rook-ceph-osd-*` pods, follow [Special Instructions to Reboot Ceph Nodes](/documentation/admindocs/cluster/node-mgmt/#special-instructions-to-reboot-ceph-nodes): one Ceph node at a time, and no `nautilus.io/upgrading` or `nautilus.io/issue` NoSchedule taint left on the node once it is back, or its OSDs cannot start.
+If an upgrade reboots a node with `rook-ceph-osd-*` pods, follow [Special Instructions to Reboot Ceph Nodes](/documentation/admindocs/cluster/node-mgmt/#special-instructions-to-reboot-ceph-nodes): one Ceph node at a time. Rook OSD pods tolerate `nautilus.io/upgrading`, `nautilus.io/issue` and cordon; any other NoSchedule taint left on the node once it is back keeps its OSDs from starting.
 :::
 
 ## Upgrade compute nodes
