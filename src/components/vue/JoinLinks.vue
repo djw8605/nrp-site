@@ -36,7 +36,6 @@
         </div>
         <Message v-if="createError" severity="error" :closable="false">{{ createError }}</Message>
         <Button
-          icon="pi pi-link"
           label="Create join link"
           class="self-start"
           :loading="creating"
@@ -44,40 +43,47 @@
           @click="createLink"
         />
       </div>
-      <DataTable :value="links" :loading="loading" dataKey="ID" class="mt-4">
-        <Column field="Name" header="Training" />
-        <Column header="Access">
-          <template #body="{ data }">{{ data.IssueLLMKey ? 'Membership + LLM key' : 'Membership' }}</template>
+      <DataTable :value="links" :loading="loading" dataKey="ID" size="small" class="mt-4">
+        <Column header="Training">
+          <template #body="{ data }">
+            <div>{{ data.Name }}</div>
+            <div class="text-xs text-muted">{{ data.IssueLLMKey ? 'Membership + LLM key' : 'Membership' }}</div>
+          </template>
         </Column>
         <Column header="Link">
           <template #body="{ data }">
-            <div class="flex items-center gap-2">
-              <span class="whitespace-nowrap font-mono text-sm" :title="linkUrl(data)">{{ data.Code }}</span>
-              <Button
-                icon="pi pi-copy"
-                text
-                size="small"
-                :aria-label="`Copy the join link for ${data.Name}`"
-                @click="copyLink(data)"
-              />
-            </div>
+            <button
+              type="button"
+              class="ns-copy whitespace-nowrap"
+              :title="linkUrl(data)"
+              :aria-label="`Copy the join link for ${data.Name}`"
+              @click="copyLink(data)"
+            >
+              {{ copiedId === data.ID ? 'Copied' : 'Copy link' }}
+            </button>
           </template>
         </Column>
         <Column header="Attendees">
-          <template #body="{ data }">{{ data.Uses }} / {{ data.MaxUses }}</template>
+          <template #body="{ data }"
+            ><span class="whitespace-nowrap">{{ data.Uses }} / {{ data.MaxUses }}</span></template
+          >
         </Column>
-        <Column header="Joins until">
-          <template #body="{ data }">{{ fmt(data.JoinUntil) }}</template>
-        </Column>
-        <Column header="Access ends">
-          <template #body="{ data }">{{ fmt(data.AccessUntil) }}</template>
+        <Column header="Dates">
+          <template #body="{ data }">
+            <dl class="grid grid-cols-[auto_auto] gap-x-2 whitespace-nowrap text-sm">
+              <dt class="text-muted">Joins until</dt>
+              <dd>{{ fmt(data.JoinUntil) }}</dd>
+              <dt class="text-muted">Access ends</dt>
+              <dd>{{ fmt(data.AccessUntil) }}</dd>
+            </dl>
+          </template>
         </Column>
         <Column header="Status">
           <template #body="{ data }"><Tag :value="data.Status" :severity="statusSeverity(data.Status)" /></template>
         </Column>
         <Column header="">
           <template #body="{ data }">
-            <div v-if="data.Status !== 'ended'" class="flex gap-2">
+            <div v-if="data.Status !== 'ended'" class="flex flex-wrap gap-2 [&_.p-button]:whitespace-nowrap">
               <Button
                 v-if="data.Status !== 'revoked'"
                 label="Revoke"
@@ -226,10 +232,24 @@ const createLink = () => {
     });
 };
 
+// Same feedback as the namespace name's copy control: the label flips to
+// "Copied", and a toast with the full link only if the clipboard is blocked.
+const copiedId = ref(null);
 const copyLink = (link) => {
   navigator.clipboard.writeText(linkUrl(link)).then(
-    () => toast.add({ severity: 'success', summary: 'Link copied', life: 2000 }),
-    () => toast.add({ severity: 'error', summary: 'Could not copy the link', detail: linkUrl(link), life: 8000 })
+    () => {
+      copiedId.value = link.ID;
+      setTimeout(() => {
+        if (copiedId.value === link.ID) copiedId.value = null;
+      }, 2400);
+    },
+    () =>
+      toast.add({
+        severity: 'warn',
+        summary: 'Copy blocked',
+        detail: `Copy it from here: ${linkUrl(link)}`,
+        life: 8000,
+      })
   );
 };
 
