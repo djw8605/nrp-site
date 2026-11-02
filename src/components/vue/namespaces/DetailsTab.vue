@@ -77,24 +77,51 @@
         <label for="ns-inst" class="text-sm font-medium text-heading"
           >Institution <span aria-hidden="true" class="text-danger">*</span></label
         >
-        <AutoComplete
-          v-model="form.institution"
-          input-id="ns-inst"
-          :suggestions="orgs"
-          force-selection
-          fluid
-          aria-required="true"
-          :invalid="tried && !!errors.institution"
-          aria-describedby="ns-inst-help"
-          @complete="searchOrgs"
-        />
-        <p id="ns-inst-help" class="text-xs" :class="tried && errors.institution ? 'text-danger' : 'text-muted'">
-          {{
-            tried && errors.institution
-              ? errors.institution
-              : 'Start typing, then pick your institution from the Research Organization Registry list.'
-          }}
-        </p>
+        <label v-if="isNrpAdmin" class="flex items-center gap-2 text-sm text-body">
+          <input v-model="form.institution_override" type="checkbox" class="ns-check" />
+          Not in the Research Organization Registry (NRP admins only)
+        </label>
+        <template v-if="!isNrpAdmin && info.institution_override">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span id="ns-inst" class="text-heading">{{ form.institution }}</span>
+            <span id="ns-inst-help" class="text-xs text-muted">Set by NRP admins</span>
+          </div>
+        </template>
+        <template v-else>
+          <input
+            v-if="isNrpAdmin && form.institution_override"
+            id="ns-inst"
+            v-model="form.institution"
+            class="ns-field px-3 py-2 text-sm text-heading"
+            :class="{ 'ns-field-invalid': tried && errors.institution }"
+            aria-required="true"
+            :aria-invalid="tried && errors.institution ? 'true' : undefined"
+            aria-describedby="ns-inst-help"
+          />
+          <AutoComplete
+            v-else
+            v-model="form.institution"
+            input-id="ns-inst"
+            :suggestions="orgs"
+            force-selection
+            fluid
+            aria-required="true"
+            :invalid="tried && !!errors.institution"
+            aria-describedby="ns-inst-help"
+            @complete="searchOrgs"
+          />
+          <p id="ns-inst-help" class="text-xs" :class="tried && errors.institution ? 'text-danger' : 'text-muted'">
+            <template v-if="tried && errors.institution">{{ errors.institution }}</template>
+            <template v-else-if="isNrpAdmin && form.institution_override">
+              Type the organization's full name. Only NRP admins can change it while this box is checked.
+            </template>
+            <template v-else>
+              Start typing, then pick your institution from the Research Organization Registry list. Not listed? Email
+              <a href="mailto:usersupport@nrp-nautilus.io" class="underline">usersupport@nrp-nautilus.io</a>
+              and an NRP admin can add it.
+            </template>
+          </p>
+        </template>
       </div>
       <div class="grid gap-1">
         <label for="ns-sw" class="text-sm font-medium text-heading">Software</label>
@@ -152,7 +179,7 @@ import Dialog from 'primevue/dialog';
 import { useToast } from 'primevue/usetoast';
 import { rpc } from './model';
 
-const props = defineProps<{ name: string; info: Record<string, any>; features: string[] }>();
+const props = defineProps<{ name: string; info: Record<string, any>; features: string[]; isNrpAdmin?: boolean }>();
 const emit = defineEmits<{ saved: []; changed: [] }>();
 const toast = useToast();
 
@@ -161,7 +188,15 @@ const FEATURE_CHOICES = [
   { key: 'is_litellm_org', title: 'LLM access', help: 'Members can create API keys for the hosted LLMs.' },
 ];
 
-const form = reactive({ pi: '', grant: '', description: '', institution: '', software: '', publications: '' });
+const form = reactive({
+  pi: '',
+  grant: '',
+  description: '',
+  institution: '',
+  institution_override: false,
+  software: '',
+  publications: '',
+});
 watch(
   () => props.info,
   (i) => {
@@ -169,6 +204,7 @@ watch(
     form.grant = i.grant ?? '';
     form.description = i.description ?? '';
     form.institution = i.institution ?? '';
+    form.institution_override = !!i.institution_override;
     form.software = i.software ?? '';
     form.publications = i.publications ?? '';
   },
@@ -183,7 +219,11 @@ const errors = computed(() => ({
       ? `Add a little more: at least 50 characters, ${form.description.trim().length} so far.`
       : '',
   institution:
-    typeof form.institution === 'string' && form.institution.trim() ? '' : 'Choose an institution from the list.',
+    typeof form.institution === 'string' && form.institution.trim()
+      ? ''
+      : form.institution_override
+        ? "Type the organization's name."
+        : 'Choose an institution from the list.',
   publications: form.publications.trim() ? '' : 'List publications, or write "None".',
 }));
 
