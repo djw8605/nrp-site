@@ -117,7 +117,7 @@
             </template>
             <template v-else>
               Start typing, then pick your institution from the Research Organization Registry list. Not listed? Email
-              <a href="mailto:usersupport@nrp-nautilus.io" class="underline">usersupport@nrp-nautilus.io</a>
+              <a href="mailto:support@nationalresearchplatform.org" class="underline">support@nationalresearchplatform.org</a>
               and an NRP admin can add it.
             </template>
           </p>
