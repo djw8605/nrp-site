@@ -9,14 +9,13 @@
             :rowClassRules="rowClassRules"
             :gridOptions="gridOptions"
             :data-ag-theme-mode="darkMode"
-            @grid-ready="onGridReady"
         >
         </ag-grid-vue>
     </div>
 </template>
 
 <script setup>
-    import { ref, shallowRef, onMounted, watch, onUnmounted } from 'vue';
+    import { ref, onMounted, watch, onUnmounted } from 'vue';
     import { Client, RequestManager, HTTPTransport } from '@open-rpc/client-js';
     const props = defineProps(['baseUrl']);
 
@@ -44,7 +43,6 @@
     const gridOptions = ref({
         getRowId: params => params.data.Name,
     });
-    const gridApi = shallowRef(null);
     let timer = '';
     const rowClassRules = {
         'rag-red': 'data.IsUnschedulable',
@@ -103,6 +101,18 @@
         { headerName: "Owner", field: "OwnerName", minWidth: 50},
     ];
 
+    // The portal sends Kubernetes quantities (GPU/FPGA counts) and Network as JSON strings. ag-grid's
+    // number filter matches with ===, so "1" never equals 1 and "= 1" / ">= 1" silently drop those rows.
+    const numericFields = ["GPUAvailable", "GPUCapacity", "FPGAAvailable", "FPGACapacity", "Network"];
+    function toNumericFields(node) {
+        for (const field of numericFields) {
+            if (typeof node[field] === "string" && node[field] !== "" && !isNaN(node[field])) {
+                node[field] = Number(node[field]);
+            }
+        }
+        return node;
+    }
+
     onMounted(() => {
         getNodes();
         timer = setInterval(getNodes, 15000);
@@ -110,10 +120,6 @@
         updateDarkMode();
         darkObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     });
-
-    const onGridReady = (params) => {
-      gridApi.value = params.api;
-    };
 
     onUnmounted(() => {
         darkObserver.disconnect();
@@ -125,35 +131,10 @@
                 method: 'guest.ListNodeInfo',
                 params: {},
             });
-            var respNodes = response.Nodes;
-
-            var nodesMap = {};
-
-            for (var ii=0; ii<respNodes.length; ii++) {
-                nodesMap[respNodes[ii].Name] = respNodes[ii];
-            }
-
-            for(var i=0; i<nodes.value.length; i++) {
-                if (nodesMap.hasOwnProperty(nodes.value[i].Name)) {
-                    var incomingObj = nodesMap[nodes.value[i].Name];
-                    for (var k = 0; k < Object.keys(incomingObj).length; k++) {
-                        if (nodes.value[i][Object.keys(incomingObj)[k]] != incomingObj[Object.keys(incomingObj)[k]]) {
-                            nodes.value[i][Object.keys(incomingObj)[k]] = incomingObj[Object.keys(incomingObj)[k]];
-                        }
-                    }
-                    delete nodesMap[nodes.value[i].Name];
-                } else {
-                    nodes.value.splice(i,1);
-                }
-            }
-
-            for (var iii = 0; iii < Object.values(nodesMap).length; iii++) {
-                nodes.value.push(Object.values(nodesMap)[iii]);
-            }
-
-            if(gridApi.value) {
-                gridApi.value.refreshCells();
-            }
+            // Hand ag-grid new row objects every poll: with getRowId it diffs rows by Name and only
+            // re-filters/re-sorts rows whose data object changed, so updating rows in place left the
+            // active filter showing stale results.
+            nodes.value = response.Nodes.map(toNumericFields);
         } catch (error) {
             console.error('Error fetching nodes data:', error);
         }
