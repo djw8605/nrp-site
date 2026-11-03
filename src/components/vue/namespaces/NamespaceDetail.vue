@@ -130,6 +130,7 @@
           :name="name"
           :info="info"
           :features="enabledFeatures"
+          :is-nrp-admin="isNrpAdmin"
           @saved="loadInfo"
           @changed="onFeaturesChanged"
         />
