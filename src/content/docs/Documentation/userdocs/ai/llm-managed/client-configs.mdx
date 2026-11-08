@@ -101,6 +101,8 @@ providers:
         name: deepseek-v4-flash
         reasoning: true
         supportsTools: true
+        compat:
+          stripImageInput: false
         input: [text, image]
         contextWindow: 1048576
         omitMaxOutputTokens: true
@@ -112,6 +114,8 @@ providers:
           efforts: [low, medium, xhigh]
           defaultLevel: xhigh
         supportsTools: true
+        compat:
+          stripImageInput: false
         input: [text, image]
         contextWindow: 1000000
         omitMaxOutputTokens: true
