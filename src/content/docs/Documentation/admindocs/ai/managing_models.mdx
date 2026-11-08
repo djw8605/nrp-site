@@ -2059,4 +2059,9 @@ roleRef:
 
 ### Required Updates
 
-Finally, update the site: the [model catalog](https://gitlab.nrp-nautilus.io/prp/nrp-site/-/tree/main/src/content/models), the [Chatbox Config Template](https://gitlab.nrp-nautilus.io/prp/nrp-site/-/blob/main/src/components/vue/LLMToken.vue), the [client configurations](https://gitlab.nrp-nautilus.io/prp/nrp-site/-/blob/main/src/content/docs/Documentation/userdocs/ai/llm-managed/client-configs.mdx) and the [changelog](https://gitlab.nrp-nautilus.io/prp/nrp-site/-/blob/main/src/content/docs/Documentation/userdocs/ai/llm-managed/lifecycle.mdx).
+Finally, update the site. A model is not done until every item below matches what the gateway serves:
+
+- **[Model catalog](https://gitlab.nrp-nautilus.io/prp/nrp-site/-/tree/main/src/content/models)** — the model's card: context length, input types, and how to set or disable thinking.
+- **[Chatbox Config Template](https://gitlab.nrp-nautilus.io/prp/nrp-site/-/blob/main/src/components/vue/LLMToken.vue)**.
+- **[Client configurations](https://gitlab.nrp-nautilus.io/prp/nrp-site/-/blob/main/src/content/docs/Documentation/userdocs/ai/llm-managed/client-configs.mdx)** — required for every model added, replaced, or retired, not only when its ID changes. Update the `reasoning_effort` table at the top and every client block that lists the model, each in that client's own schema: the model ID, context window, output cap, image input, and thinking levels. A level a model rejects fails the request with HTTP 400, so check the accepted values against the endpoint rather than the model's upstream card: send `"reasoning_effort": "<level>"` for each level, and `"none"` to see whether thinking turns off. Remove a retired model from every block.
+- **[Changelog](https://gitlab.nrp-nautilus.io/prp/nrp-site/-/blob/main/src/content/docs/Documentation/userdocs/ai/llm-managed/lifecycle.mdx)**.

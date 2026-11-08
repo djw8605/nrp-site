@@ -29,6 +29,6 @@ weaknesses:
   - Artificial Analysis scores it below its size — 1.0% on Terminal-Bench 4.0 and an Intelligence Index of 25.8, behind the 27B qwen3-small
   - Thinking is always on — the model forces it, and there is no toggle
 bestFor:
-  - Agentic coding (Claude Code, Kimi CLI, Crush)
+  - Agentic coding (Claude Code, Kimi Code, Crush)
   - Large-repo code understanding
   - Multimodal coding tasks (UI screenshots, diagrams)

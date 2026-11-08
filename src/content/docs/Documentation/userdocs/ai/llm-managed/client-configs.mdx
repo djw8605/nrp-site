@@ -6,7 +6,7 @@ import { Aside } from '@astrojs/starlight/components';
 import ClientPicker from '~/components/ai/ClientPicker.astro';
 import ConfigDrawer from '~/components/ai/ConfigDrawer.astro';
 
-Pre-built configurations for popular coding CLIs. Every config here assumes:
+Pre-built configurations for popular coding tools. Every config here assumes:
 
 - **Endpoint:** `https://ellm.nrp-nautilus.io/v1`, Anthropic-compatible at `/anthropic`
 - **Token:** the value from the [LLM token page](/llmtoken), passed in `Authorization: Bearer …` or whatever the client's API-key field expects
@@ -17,6 +17,20 @@ Pre-built configurations for popular coding CLIs. Every config here assumes:
 Run `curl -H "Authorization: Bearer <TOKEN>" https://ellm.nrp-nautilus.io/v1/models` to list active model IDs, or browse the [Available Models](/documentation/userdocs/ai/llm-managed/models) feature matrix to pick one.
 </Aside>
 
+Every chat model thinks by default. A client that offers thinking levels sends the chosen one as `reasoning_effort`, so the configs below list only each model's documented levels. Others can fail with HTTP 400: `qwen3` and `qwen3-small` reject `high`, `deepseek-v4-flash` rejects `medium`, and `gpt-oss` accepts nothing beyond its three.
+
+| Model | `reasoning_effort` | Thinking off |
+| --- | --- | --- |
+| `qwen3`, `qwen3-small` | `low`, `medium`, `xhigh` (default) | `none` |
+| `deepseek-v4-flash` | `low`, `high`, `max` (default) | `none` |
+| `glm-5` | `low`, `high`, `max` (default) | always on |
+| `minimax` | `low`, `medium`, `high`, `xhigh`, `max` (default) | always on |
+| `gpt-oss` | `low`, `medium`, `high` | always on |
+| `gemma`, `gemma-small` | — | `none` |
+| `kimi` | — | always on |
+
+`reasoning_effort` works as a top-level request field on every model; the [model cards](/documentation/userdocs/ai/llm-managed/models) also show the `chat_template_kwargs` form.
+
 <ClientPicker
   clients={[
     { name: 'VS Code', anchor: 'vs-code' },
@@ -24,7 +38,7 @@ Run `curl -H "Authorization: Bearer <TOKEN>" https://ellm.nrp-nautilus.io/v1/mod
     { name: 'OpenCode', anchor: 'opencode' },
     { name: 'Crush', anchor: 'crush' },
     { name: 'pi', anchor: 'pi' },
-    { name: 'Kimi CLI', anchor: 'kimi-cli' },
+    { name: 'Kimi Code', anchor: 'kimi-code' },
     { name: 'Claude Code', anchor: 'claude-code' },
     { name: 'Copilot CLI', anchor: 'copilot-cli' },
   ]}
@@ -38,48 +52,62 @@ VS Code reaches NRP models through **Chat: Manage Language Models**, which adds 
 
 1. Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) → **Chat: Manage Language Models**
 2. **Add Models** → **Custom Endpoint**
-3. Endpoint URL: `https://ellm.nrp-nautilus.io/v1/chat/completions`
+3. Enter a group name such as `NRP`, a display name, and your token as the API key, then pick **Chat Completions** as the API type
+4. VS Code opens `chatLanguageModels.json` — replace the new group's `"models"` with the ones below and save
 
-The `apiKey` below uses VS Code's [`${input:...}`](https://code.visualstudio.com/docs/devtools/variables-reference) substitution, so VS Code asks for your token the first time you use a model and stores it securely from then on.
+VS Code keeps the token in its secret storage and writes the group's `"apiKey"` as a reference to it, `${input:chat.lm.secret.…}`. Keep that line: the reference resolves only on the machine that wrote it, so an `"apiKey"` copied from anywhere else sends requests without a token.
 
-<ConfigDrawer label="Paste into the Add Models prompt" kind="text" note="3 models">
+<ConfigDrawer label="chatLanguageModels.json" note="3 models">
+
+`"supportsReasoningEffort"` adds a **Thinking Effort** picker to the model; `none` turns thinking off, and with no level picked the server default applies. `"thinking": true` sends each turn's reasoning back with the conversation. VS Code reserves `"maxOutputTokens"` out of `"contextWindow"` for the response.
 
 ```json
-{
-  "name": "NRP",
-  "vendor": "customendpoint",
-  "apiKey": "${input:chat.lm.secret.2630e22e}",
-  "apiType": "chat-completions",
-  "models": [
-    {
-      "id": "glm-5",
-      "name": "glm-5",
-      "url": "https://ellm.nrp-nautilus.io/v1/chat/completions",
-      "toolCalling": true,
-      "vision": false,
-      "maxInputTokens": 1048576,
-      "maxOutputTokens": 100000
-    },
-    {
-      "id": "qwen3",
-      "name": "qwen3",
-      "url": "https://ellm.nrp-nautilus.io/v1/chat/completions",
-      "toolCalling": true,
-      "vision": true,
-      "maxInputTokens": 1000000,
-      "maxOutputTokens": 100000
-    },
-    {
-      "id": "deepseek-v4-flash",
-      "name": "deepseek-v4-flash",
-      "url": "https://ellm.nrp-nautilus.io/v1/chat/completions",
-      "toolCalling": true,
-      "vision": true,
-      "maxInputTokens": 1048576,
-      "maxOutputTokens": 100000
-    }
-  ]
-}
+[
+  {
+    "name": "NRP",
+    "vendor": "customendpoint",
+    "apiKey": "<keep the value VS Code wrote>",
+    "apiType": "chat-completions",
+    "models": [
+      {
+        "id": "glm-5",
+        "name": "glm-5",
+        "url": "https://ellm.nrp-nautilus.io/v1/chat/completions",
+        "toolCalling": true,
+        "vision": false,
+        "thinking": true,
+        "supportsReasoningEffort": ["low", "high", "max"],
+        "reasoningEffortFormat": "chat-completions",
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "qwen3",
+        "name": "qwen3",
+        "url": "https://ellm.nrp-nautilus.io/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "thinking": true,
+        "supportsReasoningEffort": ["none", "low", "medium", "xhigh"],
+        "reasoningEffortFormat": "chat-completions",
+        "contextWindow": 1000000,
+        "maxOutputTokens": 65536
+      },
+      {
+        "id": "deepseek-v4-flash",
+        "name": "deepseek-v4-flash",
+        "url": "https://ellm.nrp-nautilus.io/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "thinking": true,
+        "supportsReasoningEffort": ["none", "low", "high", "max"],
+        "reasoningEffortFormat": "chat-completions",
+        "contextWindow": 1048576,
+        "maxOutputTokens": 65536
+      }
+    ]
+  }
+]
 ```
 
 </ConfigDrawer>
@@ -88,7 +116,14 @@ The `apiKey` below uses VS Code's [`${input:...}`](https://code.visualstudio.com
 
 https://omp.sh ([oh-my-pi](https://github.com/can1357/oh-my-pi)), whose [custom-model reference](https://omp.sh/docs/custom-models) covers the fields below.
 
-<ConfigDrawer label="~/.omp/agent/models.yml" note="2 models">
+<ConfigDrawer label="~/.omp/agent/models.yml" note="8 models">
+
+`apiKey` takes the token itself, the name of an environment variable that holds it (`NRP_API_KEY`), or a shell command prefixed with `!`. Run `omp models nrp` to check that the file loads.
+
+- **Thinking:** `thinking.efforts` lists the levels each model accepts, and omp clamps any other level to the nearest one. `minimal` sends `reasoning_effort: none`, which turns thinking off on the models that support it; omp's `off` lands there too.
+- **Qwen:** `thinkingFormat: openai` makes omp send `reasoning_effort` to `qwen3` and `qwen3-small`. Without it, omp treats them as Qwen models and sends only an `enable_thinking` flag the server ignores, so neither the levels nor `off` take effect.
+- **Images:** `stripImageInput: false` stops omp from dropping images for the models that accept them. Set it per model, never on the provider: text-only models would then receive images they reject.
+- **Output:** `omitMaxOutputTokens` leaves the output cap out of requests, so a response can use whatever context remains.
 
 ```yaml
 providers:
@@ -97,27 +132,125 @@ providers:
     api: openai-completions
     apiKey: <YOUR_API_KEY>
     models:
-      - id: deepseek-v4-flash
-        name: deepseek-v4-flash
+      - id: qwen3
+        name: qwen3
         reasoning: true
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, xhigh]
+          effortMap:
+            minimal: none
+          defaultLevel: xhigh
         supportsTools: true
+        input: [text, image]
         compat:
           stripImageInput: false
-        input: [text, image]
-        contextWindow: 1048576
+          thinkingFormat: openai
+        contextWindow: 1000000
+        maxTokens: 65536
         omitMaxOutputTokens: true
       - id: qwen3-small
         name: qwen3-small
         reasoning: true
         thinking:
           mode: effort
-          efforts: [low, medium, xhigh]
+          efforts: [minimal, low, medium, xhigh]
+          effortMap:
+            minimal: none
           defaultLevel: xhigh
         supportsTools: true
+        input: [text, image]
         compat:
           stripImageInput: false
-        input: [text, image]
+          thinkingFormat: openai
         contextWindow: 1000000
+        maxTokens: 65536
+        omitMaxOutputTokens: true
+      - id: glm-5
+        name: glm-5
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [low, high, max]
+          defaultLevel: max
+        supportsTools: true
+        input: [text]
+        contextWindow: 1048576
+        maxTokens: 65536
+        omitMaxOutputTokens: true
+      - id: deepseek-v4-flash
+        name: deepseek-v4-flash
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [minimal, low, high, max]
+          effortMap:
+            minimal: none
+          defaultLevel: max
+        supportsTools: true
+        input: [text, image]
+        compat:
+          stripImageInput: false
+        contextWindow: 1048576
+        maxTokens: 65536
+        omitMaxOutputTokens: true
+      - id: minimax
+        name: minimax
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [low, medium, high, xhigh, max]
+          defaultLevel: max
+        supportsTools: true
+        input: [text, image]
+        compat:
+          stripImageInput: false
+        contextWindow: 1048576
+        maxTokens: 32768
+        omitMaxOutputTokens: true
+      - id: gpt-oss
+        name: gpt-oss
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [low, medium, high]
+          defaultLevel: medium
+        supportsTools: true
+        input: [text]
+        contextWindow: 131072
+        maxTokens: 32768
+        omitMaxOutputTokens: true
+      - id: gemma
+        name: gemma
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [minimal, high]
+          effortMap:
+            minimal: none
+          defaultLevel: high
+        supportsTools: true
+        input: [text, image]
+        compat:
+          stripImageInput: false
+        contextWindow: 262144
+        maxTokens: 32768
+        omitMaxOutputTokens: true
+      - id: gemma-small
+        name: gemma-small
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [minimal, high]
+          effortMap:
+            minimal: none
+          defaultLevel: high
+        supportsTools: true
+        input: [text, image]
+        compat:
+          stripImageInput: false
+        contextWindow: 262144
+        maxTokens: 32768
         omitMaxOutputTokens: true
 ```
 
@@ -125,13 +258,15 @@ providers:
 
 ## OpenCode
 
-https://github.com/anomalyco/opencode, whose [providers guide](https://opencode.ai/v2/docs/providers) covers the fields below.
+https://github.com/anomalyco/opencode, whose [providers guide](https://opencode.ai/docs/providers) covers the fields below.
 
-Run `/connect`, pick `nrp`, and paste your token — or hand it to the background server with `opencode service set env NRP_API_KEY <token>`. `/models` then lists the `nrp` models, and `Ctrl+T` cycles a model's variants. Keep the provider ID and its `"name"` lowercase: `/connect` accepts a mixed-case ID, but `/models` does not list its models.
+Run `/connect`, pick `nrp`, and paste your token — or hand it to the background server with `opencode service set env NRP_API_KEY <token>`, which stops the service, and start it again with `opencode service start`. `/models` then lists the `nrp` models, and `Ctrl+T` cycles a model's thinking levels. Keep the provider ID and its `"name"` lowercase: `/connect` accepts a mixed-case ID, but `/models` does not list its models.
+
+Each model's `"capabilities.reasoning.effort"` becomes its `Ctrl+T` levels, sent as `reasoning_effort`, and `nrp/qwen3#low` selects one on a model id; with no level selected, the server default stays in place. Leave `"reasoning"` out and OpenCode offers `low`, `medium`, and `high` instead, which `qwen3` rejects at `high`.
 
 <ConfigDrawer label="~/.config/opencode/opencode.jsonc" note="qwen3 as the default model">
 
-`"model"` takes a `provider/model` id, so the default is `nrp/qwen3`. `agents.title.model` is the model OpenCode names sessions with — `qwen3-small` keeps that off the largest GPUs.
+`"model"` takes a `provider/model` id, so the default is `nrp/qwen3`. `agents.title.model` is the model OpenCode names sessions with — `qwen3-small` keeps that off the largest GPUs, and OpenCode runs it at its `none` level, without thinking.
 
 ```jsonc
 {
@@ -156,7 +291,11 @@ Run `/connect`, pick `nrp`, and paste your token — or hand it to the backgroun
           "capabilities": {
             "tools": true,
             "input": ["text", "image", "video"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "medium", "xhigh"]
+            }
           },
           "limit": {
             "context": 1000000,
@@ -168,7 +307,11 @@ Run `/connect`, pick `nrp`, and paste your token — or hand it to the backgroun
           "capabilities": {
             "tools": true,
             "input": ["text", "image", "video"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "medium", "xhigh"]
+            }
           },
           "limit": {
             "context": 1000000,
@@ -187,9 +330,7 @@ Run `/connect`, pick `nrp`, and paste your token — or hand it to the backgroun
 
 <ConfigDrawer label="~/.config/opencode/opencode.jsonc" note="most of the catalog">
 
-Nine models, each with its context window, input types, and thinking controls. `qwen3-embedding` is an embedding model rather than a chat model, so it is not listed.
-
-Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id such as `nrp/qwen3#low`; each model's thinking parameters are on its [model card](/documentation/userdocs/ai/llm-managed/models). Without a variant, the server-side default stays in place.
+Eight models, each with its context window, input types, and thinking levels. `qwen3-embedding` is an embedding model rather than a chat model, so it is not listed.
 
 ```jsonc
 {
@@ -214,143 +355,75 @@ Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id s
           "capabilities": {
             "tools": true,
             "input": ["text", "image", "video"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "medium", "xhigh"]
+            }
           },
           "limit": {
             "context": 1000000,
             "output": 65536
-          },
-          "variants": [
-            {
-              "id": "low",
-              "body": {
-                "reasoning_effort": "low"
-              }
-            },
-            {
-              "id": "medium",
-              "body": {
-                "reasoning_effort": "medium"
-              }
-            },
-            {
-              "id": "instruct",
-              "body": {
-                "chat_template_kwargs": {
-                  "enable_thinking": false
-                }
-              }
-            }
-          ]
+          }
         },
         "qwen3-small": {
           "name": "qwen3-small",
           "capabilities": {
             "tools": true,
             "input": ["text", "image", "video"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "medium", "xhigh"]
+            }
           },
           "limit": {
             "context": 1000000,
             "output": 65536
-          },
-          "variants": [
-            {
-              "id": "low",
-              "body": {
-                "reasoning_effort": "low"
-              }
-            },
-            {
-              "id": "medium",
-              "body": {
-                "reasoning_effort": "medium"
-              }
-            },
-            {
-              "id": "instruct",
-              "body": {
-                "chat_template_kwargs": {
-                  "enable_thinking": false
-                }
-              }
-            }
-          ]
+          }
         },
         "glm-5": {
           "name": "glm-5",
           "capabilities": {
             "tools": true,
             "input": ["text"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "high", "max"]
+            }
           },
           "limit": {
             "context": 1048576,
             "output": 65536
-          },
-          "variants": [
-            {
-              "id": "low",
-              "body": {
-                "chat_template_kwargs": {
-                  "reasoning_effort": "low"
-                }
-              }
-            },
-            {
-              "id": "high",
-              "body": {
-                "chat_template_kwargs": {
-                  "reasoning_effort": "high"
-                }
-              }
-            }
-          ]
+          }
         },
         "deepseek-v4-flash": {
           "name": "deepseek-v4-flash",
           "capabilities": {
             "tools": true,
             "input": ["text", "image"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none", "low", "high", "max"]
+            }
           },
           "limit": {
             "context": 1048576,
             "output": 65536
-          },
-          "variants": [
-            {
-              "id": "low",
-              "body": {
-                "chat_template_kwargs": {
-                  "reasoning_effort": "low"
-                }
-              }
-            },
-            {
-              "id": "high",
-              "body": {
-                "chat_template_kwargs": {
-                  "reasoning_effort": "high"
-                }
-              }
-            },
-            {
-              "id": "instruct",
-              "body": {
-                "chat_template_kwargs": {
-                  "thinking": false
-                }
-              }
-            }
-          ]
+          }
         },
         "minimax": {
           "name": "minimax",
           "capabilities": {
             "tools": true,
             "input": ["text", "image", "video"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high", "xhigh", "max"]
+            }
           },
           "limit": {
             "context": 1048576,
@@ -362,7 +435,11 @@ Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id s
           "capabilities": {
             "tools": true,
             "input": ["text"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"]
+            }
           },
           "limit": {
             "context": 131072,
@@ -374,44 +451,32 @@ Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id s
           "capabilities": {
             "tools": true,
             "input": ["text", "image", "video"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none"]
+            }
           },
           "limit": {
             "context": 262144,
             "output": 32768
-          },
-          "variants": [
-            {
-              "id": "instruct",
-              "body": {
-                "chat_template_kwargs": {
-                  "enable_thinking": false
-                }
-              }
-            }
-          ]
+          }
         },
         "gemma-small": {
           "name": "gemma-small",
           "capabilities": {
             "tools": true,
             "input": ["text", "image", "video", "audio"],
-            "output": ["text"]
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["none"]
+            }
           },
           "limit": {
             "context": 262144,
             "output": 32768
-          },
-          "variants": [
-            {
-              "id": "instruct",
-              "body": {
-                "chat_template_kwargs": {
-                  "enable_thinking": false
-                }
-              }
-            }
-          ]
+          }
         }
       }
     }
@@ -419,14 +484,13 @@ Thinking is selected per model with `Ctrl+T`, or with `#variant` on a model id s
 }
 ```
 
-To pin fields that should go with every request — `cache_salt`, how much earlier reasoning to keep, or a fixed effort — add a `"body"` block, on the provider for every model or on a model alongside `"name"`. A selected variant's `"body"` is merged over the model's, and the model's over the provider's:
+To pin fields that should go with every request — `cache_salt`, or how much earlier reasoning to keep — add a `"body"` block, on the provider for every model or on a model alongside `"name"`. The model's `"body"` is merged over the provider's:
 
 ```jsonc
         "deepseek-v4-flash": {
           "name": "deepseek-v4-flash",
           "body": {
             "chat_template_kwargs": {
-              "thinking": true,
               "drop_thinking": false
             }
           },
@@ -440,97 +504,198 @@ To pin fields that should go with every request — `cache_salt`, how much earli
 
 https://github.com/charmbracelet/crush
 
-Search for `NRP` in the model list once the config is in place. See also Andrea Zonca's writeup, [Configure NRP LLM with OpenCode and Crush](https://www.zonca.dev/posts/2026-01-29-configure-nrp-llm-opencode-crush).
+Crush reads a `crushrc` — Bash with Crush's own commands. The older `crush.json` format still loads, but Crush has deprecated it. Export `NRP_API_KEY` before starting Crush, then search for `NRP` in the model list. See also Andrea Zonca's writeup, [Configure NRP LLM with OpenCode and Crush](https://www.zonca.dev/posts/2026-01-29-configure-nrp-llm-opencode-crush).
 
-<ConfigDrawer label="~/.config/crush/crush.json" note="1 model — repeat the block per model">
+<ConfigDrawer label="~/.config/crush/crushrc" note="8 models">
 
-Adjust `"default_max_tokens"` as needed; never push it close to or above `"context_window"`. Use `"enable_thinking"` or `"thinking"` as the model requires.
+`model small` is the model Crush titles and summarizes with. Adjust `--default-max-tokens` as needed; never push it close to or above `--context-window`.
 
-```json
-{
-  "$schema": "https://charm.land/crush.json",
-  "options": {
-    "disable_metrics": true,
-    "disable_provider_auto_update": false,
-    "debug": false,
-    "debug_lsp": false,
-    "attribution": {
-      "trailer_style": "none",
-      "generated_with": false
-    }
-  },
-  "mcp": {},
-  "providers": {
-    "nrp": {
-      "name": "NRP",
-      "type": "openai-compat",
-      "base_url": "https://ellm.nrp-nautilus.io/v1",
-      "api_key": "<LLM_API_KEY>",
-      "models": [
-        {
-          "id": "deepseek-v4-flash",
-          "name": "deepseek-v4-flash",
-          "context_window": 1048576,
-          "default_max_tokens": 65536,
-          "modalities": {
-            "input": ["text", "image"],
-            "output": ["text"]
-          }
-        }
-      ]
-    }
-  }
-}
+```bash
+provider add nrp \
+  --name NRP \
+  --type completions \
+  --base-url "https://ellm.nrp-nautilus.io/v1" \
+  --api-key "${NRP_API_KEY:?set NRP_API_KEY}"
+
+model add nrp/qwen3 \
+  --name qwen3 \
+  --context-window 1000000 \
+  --default-max-tokens 65536 \
+  --thinking always \
+  --supports-images true
+
+model add nrp/qwen3-small \
+  --name qwen3-small \
+  --context-window 1000000 \
+  --default-max-tokens 65536 \
+  --thinking always \
+  --supports-images true
+
+model add nrp/glm-5 \
+  --name glm-5 \
+  --context-window 1048576 \
+  --default-max-tokens 65536 \
+  --thinking always
+
+model add nrp/deepseek-v4-flash \
+  --name deepseek-v4-flash \
+  --context-window 1048576 \
+  --default-max-tokens 65536 \
+  --thinking always \
+  --supports-images true
+
+model add nrp/minimax \
+  --name minimax \
+  --context-window 1048576 \
+  --default-max-tokens 32768 \
+  --thinking always \
+  --supports-images true
+
+model add nrp/gpt-oss \
+  --name gpt-oss \
+  --context-window 131072 \
+  --default-max-tokens 32768 \
+  --thinking always
+
+model add nrp/gemma \
+  --name gemma \
+  --context-window 262144 \
+  --default-max-tokens 32768 \
+  --thinking always \
+  --supports-images true
+
+model add nrp/gemma-small \
+  --name gemma-small \
+  --context-window 262144 \
+  --default-max-tokens 32768 \
+  --thinking always \
+  --supports-images true
+
+model large nrp/qwen3
+model small nrp/qwen3-small
+
+option metrics false
+option attribution-trailer-style none
+option attribution-generated-with false
 ```
 
-For `"chat_template_kwargs"` or other `"extra_body"` parameters, add this within each model, at the same level as `"models"`:
+Crush sends no `reasoning_effort` to a custom provider's models, and ignores or rejects `--reasoning-effort` for them, so every model runs at its server default. For another level, add a second provider on the same URL whose `--extra-body` sets one, and register the models you want on it. `--extra-body` applies to every model on that provider: `low` suits every chat model, while `none` turns thinking off and suits only the models in the table above that support it.
 
-```json
-      "extra_body": {
-        "chat_template_kwargs": {
-          "thinking": true,
-          "drop_thinking": false
-        }
-      },
+```bash
+provider add nrp-low \
+  --name "NRP (low effort)" \
+  --type completions \
+  --base-url "https://ellm.nrp-nautilus.io/v1" \
+  --api-key "${NRP_API_KEY:?set NRP_API_KEY}" \
+  --extra-body '{"reasoning_effort": "low"}'
+
+model add nrp-low/deepseek-v4-flash \
+  --name deepseek-v4-flash \
+  --context-window 1048576 \
+  --default-max-tokens 65536 \
+  --thinking always \
+  --supports-images true
 ```
 
 </ConfigDrawer>
 
 ## pi
 
-https://pi.dev
+https://pi.dev, whose [models reference](https://pi.dev/docs/latest/models-configuration) covers the fields below.
 
-`Ctrl-L` switches models — search for `NRP`, or type `/model modelname`.
+`Ctrl+L` switches models — search for `NRP`, or type `/model modelname` — and `Shift+Tab` cycles thinking levels.
 
-<ConfigDrawer label="~/.pi/agent/models.json" note="2 models">
+<ConfigDrawer label="~/.pi/agent/models.json" note="8 models">
 
-`apiKey` accepts the literal key, an environment variable name (`OPENAI_API_KEY`), or a shell command (`!decrypt_key NRP`).
+`apiKey` takes the token itself, an environment variable as `"$NRP_API_KEY"`, or a shell command prefixed with `!` (`"!decrypt_key NRP"`).
+
+- **Thinking:** `thinkingLevelMap` sets the `reasoning_effort` pi sends at each level. `null` hides a level the model rejects, and `xhigh` and `max` appear only where mapped. `off` sends `none`, which turns thinking off; on models whose `off` is `null`, thinking stays on.
+- **System prompt:** `supportsDeveloperRole: false` makes pi send its system prompt with the `system` role. pi otherwise sends it to reasoning models as a `developer` message, which `deepseek-v4-flash` ignores.
+- **Output:** pi caps each response at `maxTokens`, 16,384 when unset.
 
 ```json
 {
+  "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
     "nrp": {
       "baseUrl": "https://ellm.nrp-nautilus.io/v1",
       "api": "openai-completions",
       "apiKey": "<YOUR_API_KEY>",
+      "compat": {
+        "supportsDeveloperRole": false
+      },
       "models": [
         {
-          "id": "deepseek-v4-flash",
-          "name": "deepseek-v4-flash",
+          "id": "qwen3",
+          "name": "qwen3",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": "none", "minimal": null, "low": "low", "medium": "medium", "high": null, "xhigh": "xhigh" },
           "input": ["text", "image"],
-          "contextWindow": 1048576,
-          "reasoning": true
+          "contextWindow": 1000000,
+          "maxTokens": 65536
         },
         {
           "id": "qwen3-small",
           "name": "qwen3-small",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": "none", "minimal": null, "low": "low", "medium": "medium", "high": null, "xhigh": "xhigh" },
           "input": ["text", "image"],
           "contextWindow": 1000000,
+          "maxTokens": 65536
+        },
+        {
+          "id": "glm-5",
+          "name": "glm-5",
           "reasoning": true,
-          "compat": {
-            "thinkingFormat": "qwen-chat-template",
-            "supportsDeveloperRole": false
-          }
+          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": null, "high": "high", "max": "max" },
+          "input": ["text"],
+          "contextWindow": 1048576,
+          "maxTokens": 65536
+        },
+        {
+          "id": "deepseek-v4-flash",
+          "name": "deepseek-v4-flash",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": "none", "minimal": null, "low": "low", "medium": null, "high": "high", "max": "max" },
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "maxTokens": 65536
+        },
+        {
+          "id": "minimax",
+          "name": "minimax",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max" },
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "maxTokens": 32768
+        },
+        {
+          "id": "gpt-oss",
+          "name": "gpt-oss",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high" },
+          "input": ["text"],
+          "contextWindow": 131072,
+          "maxTokens": 32768
+        },
+        {
+          "id": "gemma",
+          "name": "gemma",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": "none", "minimal": null, "low": null, "medium": null, "high": "high" },
+          "input": ["text", "image"],
+          "contextWindow": 262144,
+          "maxTokens": 32768
+        },
+        {
+          "id": "gemma-small",
+          "name": "gemma-small",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": "none", "minimal": null, "low": null, "medium": null, "high": "high" },
+          "input": ["text", "image"],
+          "contextWindow": 262144,
+          "maxTokens": 32768
         }
       ]
     }
@@ -540,23 +705,29 @@ https://pi.dev
 
 </ConfigDrawer>
 
-## Kimi CLI
+## Kimi Code
 
-https://github.com/MoonshotAI/kimi-cli
+https://github.com/MoonshotAI/kimi-code, the successor to the archived Kimi CLI
 
-<ConfigDrawer label="~/.kimi/config.toml" note="1 model">
+<ConfigDrawer label="~/.kimi-code/config.toml" note="2 models">
+
+`api_key_env = "NRP_API_KEY"` in place of `api_key` reads the token from that environment variable; `kimi doctor` checks the file.
+
+- **Thinking:** each model's `support_efforts` lists the levels Kimi Code offers, `default_effort` is the one it sends unless you pick another, and `off_effort` is sent while `[thinking]` is off. Set efforts per model: an `effort` under `[thinking]` is sent as written, even to models that reject it.
+- **Output:** `max_output_size` caps each response.
 
 ```toml
 default_model = "deepseek-v4-flash"
-default_thinking = true
-default_yolo = false
+default_permission_mode = "manual"
 default_plan_mode = false
-show_thinking_stream = true
 merge_all_available_skills = true
 telemetry = false
 
+[thinking]
+enabled = true
+
 [providers.nrp]
-type = "openai_legacy"
+type = "openai"
 base_url = "https://ellm.nrp-nautilus.io/v1"
 api_key = "<YOUR_API_KEY>"
 
@@ -564,12 +735,25 @@ api_key = "<YOUR_API_KEY>"
 provider = "nrp"
 model = "deepseek-v4-flash"
 max_context_size = 1048576
+max_output_size = 65536
 capabilities = ["thinking", "image_in"]
+support_efforts = ["low", "high", "max"]
+default_effort = "max"
+off_effort = "none"
 
-[background]
+[models.qwen3]
+provider = "nrp"
+model = "qwen3"
+max_context_size = 1000000
+max_output_size = 65536
+capabilities = ["thinking", "image_in", "video_in"]
+support_efforts = ["low", "medium", "xhigh"]
+default_effort = "xhigh"
+off_effort = "none"
+
+[task]
 max_running_tasks = 4
 keep_alive_on_exit = false
-agent_task_timeout_s = 3600
 ```
 
 </ConfigDrawer>
@@ -581,6 +765,8 @@ https://github.com/anthropics/claude-code
 Claude Code talks to NRP through the Anthropic-compatible endpoint at `/anthropic`.
 
 <ConfigDrawer label="~/.claude/settings.json" note="any model, by name">
+
+Set `CLAUDE_CODE_AUTO_COMPACT_WINDOW` to the model's context length and `CLAUDE_CODE_MAX_OUTPUT_TOKENS` to the most a single response may use, such as the `"limit.output"` values in the OpenCode config.
 
 ```json
 {
@@ -595,11 +781,11 @@ Claude Code talks to NRP through the Anthropic-compatible endpoint at `/anthropi
     "CLAUDE_CODE_SUBAGENT_MODEL": "<name-of-nrp-model>",
     "ENABLE_TOOL_SEARCH": "false",
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "<context-size-of-model>",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "<max-output>",
     "CLAUDE_CODE_EFFORT_LEVEL": "max",
     "CLAUDE_STREAM_IDLE_TIMEOUT_MS": "3000000",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
-    "CLAUDE_CODE_ENABLE_TELEMETRY": "0",
     "DISABLE_TELEMETRY": "1",
     "API_TIMEOUT_MS": "3000000",
     "CLAUDE_CODE_MAX_RETRIES": "10"
@@ -617,16 +803,60 @@ The `Web Search Tool` is Anthropic-specific and is only generated by Claude mode
 
 https://github.com/github/copilot-cli
 
-<ConfigDrawer label="Environment variables" kind="text" note="any model, by name">
+Copilot CLI reads custom models from `~/.copilot/providers.json`, in preference to the `COPILOT_PROVIDER_*` environment variables. Start it with `copilot --model nrp/deepseek-v4-flash`, or another model from the file.
 
-Set `COPILOT_PROVIDER_MAX_PROMPT_TOKENS` to the model's context length and `COPILOT_PROVIDER_MAX_OUTPUT_TOKENS` to a smaller value — roughly 1/16 to 1/4 of the context, depending on the task.
+<ConfigDrawer label="~/.copilot/providers.json" note="2 models">
 
-```bash
-COPILOT_PROVIDER_BASE_URL="https://ellm.nrp-nautilus.io/v1"
-COPILOT_PROVIDER_KEY="<llm-token>"
-COPILOT_MODEL="<name-of-nrp-model>"
-COPILOT_PROVIDER_MAX_PROMPT_TOKENS="<context-length>"
-COPILOT_PROVIDER_MAX_OUTPUT_TOKENS="<max-output>"
+`apiKey` is used as written — `$NAME` is not expanded — so keep the file private.
+
+- **Tokens:** `maxPromptTokens` is the context window minus `maxOutputTokens`, the most a single response may use.
+- **Images:** `vision` lets images through to the model; without it, Copilot CLI treats the model as text-only and drops the images tools return.
+- **Thinking:** `reasoning_effort` lists each model's levels; with none chosen, the server default applies. `--reasoning-effort` on the command line sends its value unchecked, so pass only a level the model lists. Copilot CLI cannot turn thinking off.
+
+```json
+{
+  "providers": [
+    {
+      "name": "nrp",
+      "type": "openai",
+      "wireApi": "completions",
+      "baseUrl": "https://ellm.nrp-nautilus.io/v1",
+      "apiKey": "<YOUR_API_KEY>"
+    }
+  ],
+  "models": [
+    {
+      "id": "deepseek-v4-flash",
+      "provider": "nrp",
+      "name": "deepseek-v4-flash",
+      "maxContextWindowTokens": 1048576,
+      "maxPromptTokens": 983040,
+      "maxOutputTokens": 65536,
+      "capabilities": {
+        "supports": {
+          "vision": true,
+          "toolCalls": true,
+          "reasoning_effort": ["low", "high", "max"]
+        }
+      }
+    },
+    {
+      "id": "qwen3",
+      "provider": "nrp",
+      "name": "qwen3",
+      "maxContextWindowTokens": 1000000,
+      "maxPromptTokens": 934464,
+      "maxOutputTokens": 65536,
+      "capabilities": {
+        "supports": {
+          "vision": true,
+          "toolCalls": true,
+          "reasoning_effort": ["low", "medium", "xhigh"]
+        }
+      }
+    }
+  ]
+}
 ```
 
 </ConfigDrawer>
