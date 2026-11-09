@@ -33,9 +33,11 @@ kubectl -n argo get application gitlab -o jsonpath='{.status.sync.revision} {.st
   Clients connect to `gitlab-ssh.nrp-nautilus.io:30622` (Service `gitlab-ssh`).
 - **Database:** the Postgres cluster `gitlab-db` (Zalando operator), holding GitLab's `gitlab_production` and the
   registry's `registry`. **Registry:** the separate `gitlab-reg` Deployment, with image metadata in the `registry`
-  database and the images in S3; GitLab signs its tokens with the key in Secret `ssl-key`. The registry pods remove
-  unreferenced images themselves (online garbage collection): never run `registry garbage-collect` or another
-  offline cleanup against the bucket. **Pages:** port 8090 behind the `*.pages.nrp-nautilus.io` ingress.
+  database and the images in S3; GitLab signs its tokens with the key in Secret `ssl-key`. The registry sends push
+  and delete events to GitLab, which updates the projects' registry sizes from them; both sides read the shared
+  secret from Secret `registry-notification`. The registry pods remove unreferenced images themselves (online
+  garbage collection): never run `registry garbage-collect` or another offline cleanup against the bucket.
+  **Pages:** port 8090 behind the `*.pages.nrp-nautilus.io` ingress.
 - **Placement:** region `us-west`, like `gitlab-db` and `gitlab-reg`, preferring the SDSC nodes.
 - **Resources:** every container in the namespace sets requests; limits are optional. GitLab requests 12 CPUs and
   16Gi with a 32Gi memory limit, and runs 10 Puma workers capped at 2048 MB each.
