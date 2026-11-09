@@ -31,9 +31,11 @@ kubectl -n argo get application gitlab -o jsonpath='{.status.sync.revision} {.st
   `gitlab-secrets-json`, sealed in the repository, to reseal whenever the file changes.
 - **SSH host keys:** Secret `gitlab-ssh-host-keys`, copied into `/etc/gitlab` by the `host-keys` init container.
   Clients connect to `gitlab-ssh.nrp-nautilus.io:30622` (Service `gitlab-ssh`).
-- **Database:** the Postgres cluster `gitlab-db` (Zalando operator). **Registry:** the separate `gitlab-reg`
-  Deployment; GitLab signs its tokens with the key in Secret `ssl-key`. **Pages:** port 8090 behind the
-  `*.pages.nrp-nautilus.io` ingress.
+- **Database:** the Postgres cluster `gitlab-db` (Zalando operator), holding GitLab's `gitlab_production` and the
+  registry's `registry`. **Registry:** the separate `gitlab-reg` Deployment, with image metadata in the `registry`
+  database and the images in S3; GitLab signs its tokens with the key in Secret `ssl-key`. The registry pods remove
+  unreferenced images themselves (online garbage collection): never run `registry garbage-collect` or another
+  offline cleanup against the bucket. **Pages:** port 8090 behind the `*.pages.nrp-nautilus.io` ingress.
 - **Placement:** region `us-west`, like `gitlab-db` and `gitlab-reg`, preferring the SDSC nodes.
 - **Resources:** every container in the namespace sets requests; limits are optional. GitLab requests 12 CPUs and
   16Gi with a 32Gi memory limit, and runs 10 Puma workers capped at 2048 MB each.
@@ -72,10 +74,33 @@ restart GitLab: once the new commit shows as synced, restart with `kubectl -n gi
 
 1. Check the sign-in page, a `git clone` over SSH, a Pages site, a registry login and the agent endpoint (see below).
 1. Upgrade the registry to the version that release ships: it is set in `config/software/registry.rb` of
-   [omnibus-gitlab](https://gitlab.com/gitlab-org/omnibus-gitlab) at the tag `<version>+ee.0`. The registry stores
-   images in S3 without a metadata database, so the update is a rolling image change: set the `registry` container in
+   [omnibus-gitlab](https://gitlab.com/gitlab-org/omnibus-gitlab) at the tag `<version>+ee.0`. Its schema in the
+   `registry` database moves with it: apply the new version's pre-deployment migrations in a one-off Job made from
+   the `gitlab-reg` pod template, then set the `registry` container in
    `manifests/registry/gitlab-reg-deployment.yaml` to
-   `registry.gitlab.com/gitlab-org/build/cng/gitlab-container-registry:v<registry version>-gitlab`.
+   `registry.gitlab.com/gitlab-org/build/cng/gitlab-container-registry:v<registry version>-gitlab` and merge, and
+   once every `gitlab-reg` pod runs it, apply the post-deployment migrations:
+
+   ```bash
+   img=registry.gitlab.com/gitlab-org/build/cng/gitlab-container-registry:v<registry version>-gitlab
+   migrate() {  # $1: the command, as a JSON array
+     kubectl -n gitlab delete job registry-migrate --ignore-not-found
+     kubectl -n gitlab get deploy gitlab-reg -o json | jq --arg img "$img" --argjson cmd "$1" '{
+         apiVersion: "batch/v1", kind: "Job", metadata: {name: "registry-migrate", namespace: "gitlab"},
+         spec: {backoffLimit: 0, template: {metadata: {labels: {app: "registry-migrate"}},
+           spec: (.spec.template.spec | .restartPolicy = "Never" | del(.containers[0].ports)
+             | .containers[0].image = $img | .containers[0].command = $cmd)}}}' | kubectl apply -f -
+     kubectl -n gitlab wait --for=condition=complete --timeout=30m job/registry-migrate
+     kubectl -n gitlab logs job/registry-migrate | tail -1
+   }
+   migrate '["registry", "database", "migrate", "up", "--skip-post-deployment", "/etc/docker/registry/config.yml"]'
+   # merge the new image and wait for the rollout, then:
+   migrate '["registry", "database", "migrate", "up", "/etc/docker/registry/config.yml"]'
+   kubectl -n gitlab delete job registry-migrate
+   ```
+
+   Each run ends with an `OK: applied ...` line.
+
 1. Move the [AI Gateway](#gitlab-duo-self-hosted) to the newest `self-hosted-v<major>.<minor>.*-ee` tag of the new
    GitLab version that has a published image (a release can be tagged without one): set the `ai-gateway` container in
    `manifests/ai-gateway/ai-gateway-deployment.yaml` to
@@ -87,8 +112,9 @@ Use version tags in the manifests, not digests.
 
 The container command starts busybox `crond` with one job: `gitlab-backup create` at 04:00 Pacific, skipping
 `ci_secure_files`. The tarball (about 250 GB) is uploaded in parts to the Google Cloud Storage bucket `nautilus-gitlab`
-through its S3-compatible API, which keeps it 95 days; local copies older than two days are deleted. The log is
-`/var/opt/gitlab/backup.log`. `gitlab-secrets.json` and the SSH host keys are not in the tarball; restoring needs them
+through its S3-compatible API, which keeps it 95 days; local copies older than two days are deleted. It holds both
+databases (`db/database.sql.gz`, and `db/registry_database.sql.gz` through the `REGISTRY_DATABASE_*` variables on
+the `gitlab` container) but not the registry's images, which stay in S3. The log is `/var/opt/gitlab/backup.log`. `gitlab-secrets.json` and the SSH host keys are not in the tarball; restoring needs them
 too.
 
 A run takes 16 to 20 hours, and restarting GitLab kills it. `gitlab-backup` removes its staging files (`db/`,
