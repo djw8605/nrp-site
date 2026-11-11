@@ -11,6 +11,13 @@ The [GitLab agent for Kubernetes](https://docs.gitlab.com/user/clusters/agent/) 
 outgoing connection to GitLab at `wss://gitlab.nrp-nautilus.io/-/kubernetes-agent/`. CI/CD jobs of the projects you
 authorize get a `kubectl` context for your namespace, with no cluster credentials stored in GitLab.
 
+:::note
+CI/CD jobs on the shared runners run in the `gitlab-ci-kata` namespace. Through the agent they reach the Kubernetes
+API for your namespace, but namespaces are isolated from each other, so they can't connect to your Services. For jobs
+that need them, such as integration tests against your database, run a
+[GitLab Runner](https://docs.gitlab.com/runner/install/kubernetes/) in your own namespace.
+:::
+
 1.  In your project, create the agent configuration file `.gitlab/agents/<agent-name>/config.yaml` on the default
     branch, and list the projects (or groups) whose CI/CD jobs may use the agent:
 

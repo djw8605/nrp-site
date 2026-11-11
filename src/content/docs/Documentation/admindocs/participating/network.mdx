@@ -20,6 +20,9 @@ The nodes are expected to have access to both ScienceDMZ and public Internet (co
 
 You can review the [current policy applied to the cluster](https://gitlab.nrp-nautilus.io/prp/calico/-/blob/master/policy_new.yaml). It adds the IPTables rules to the nodes to filter the incoming traffic in additional to multiple other rules that Kubernetes uses to route packets between hosts. This is often incompatible with manual iptables rules or firewalld enabled on the node, and because of that we ask you to turn those off.
 
+These policies protect the nodes. Pods are also isolated from other namespaces' pods; see
+[Namespace isolation](/documentation/admindocs/cluster/namespace-isolation/).
+
 ## Ports by node type
 
 Most of what a node receives comes from other Nautilus nodes: the pod network, the kubelet, and storage, on many ports. Those nodes number in the hundreds and change constantly, so a campus firewall can't track them. Leave the node unfiltered and the Calico policy handles it.

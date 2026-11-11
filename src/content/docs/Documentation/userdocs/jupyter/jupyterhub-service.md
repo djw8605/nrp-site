@@ -17,6 +17,14 @@ Your Jupyter container will shut down 1hr after your browser disconnects from it
 You could either use a desktop with a persistent Internet connection or only use this for testing your code.
 :::
 
+:::note[Services in your namespace]
+Notebooks run in the hub's shared `jupyterlab` namespace, and namespaces are isolated from each other, so a notebook
+can't connect to a database or other service in your own namespace. To work with one, run your notebook in your
+namespace instead, as a [Jupyter pod](/documentation/userdocs/jupyter/jupyter-pod/) or with
+[your own JupyterHub](/documentation/userdocs/jupyter/jupyterhub/). Allowing `jupyterlab` with a
+[NetworkPolicy](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces) would open the service to every user of the hub.
+:::
+
 ## Available Images
 
 Available images are described in the [scientific images section](/documentation/userdocs/running/sci-img/).

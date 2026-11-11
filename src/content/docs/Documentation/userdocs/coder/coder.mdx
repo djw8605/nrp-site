@@ -24,6 +24,13 @@ We offer a **Coder** environment hosted at [coder.nrp-nautilus.io](https://coder
 
 Each workspace includes a persistent home folder, initially limited to 5GB, with the option to request additional storage. Workspaces are launched from a selection of templates tailored to different development needs.
 
+:::note[Services in your namespace]
+Workspaces run in the shared `coder` namespace, and namespaces are isolated from each other, so a workspace can't
+connect to a database or other service in your own namespace. To work with one,
+[deploy Coder in your namespace](/documentation/userdocs/coder/deploy/). Allowing `coder` with a
+[NetworkPolicy](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces) would open the service to every Coder workspace.
+:::
+
 ## Coder CLI
 For easier management, you can install the **Coder CLI** on your local machine [here](https://coder.com/docs/install). The CLI enables you to manage your account, handle workspaces, and SSH into any workspace directly from your terminal.
 

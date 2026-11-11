@@ -68,6 +68,8 @@ Once the cluster is running, you can connect to PostgreSQL using a Kubernetes se
 - **Primary Endpoint**: `my-postgres-cluster.default.svc.cluster.local`
 - **Replica Endpoints**: `my-postgres-cluster-repl.default.svc.cluster.local`
 
+These names work from pods in your namespace. Pods in other namespaces, including the hosted JupyterHub and Coder workspaces, can connect only if you allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
+
 Get password for user `postgres`:
 
 ```bash
@@ -179,6 +181,8 @@ CNPG creates Kubernetes services and an application credentials secret automatic
 - **Primary endpoint**: `my-postgres-cluster-rw.default.svc.cluster.local`
 - **Read-only endpoint**: `my-postgres-cluster-ro.default.svc.cluster.local`
 - **Application credentials**: `my-postgres-cluster-app`
+
+These names work from pods in your namespace. Pods in other namespaces, including the hosted JupyterHub and Coder workspaces, can connect only if you allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
 
 Get the password for `myapp`:
 

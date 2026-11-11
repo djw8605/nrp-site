@@ -72,6 +72,8 @@ Two services are created automatically:
 - **Cluster Service**: `clickhouse-my-clickhouse.default.svc.cluster.local` (load-balanced across replicas)
 - **Per-pod Service**: `chi-my-clickhouse-main-0-0.default.svc.cluster.local`
 
+These names work from pods in your namespace. Pods in other namespaces, including the hosted JupyterHub and Coder workspaces, can connect only if you allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
+
 ClickHouse listens on:
 
 - `9000/TCP` — native protocol (use with `clickhouse-client`)
