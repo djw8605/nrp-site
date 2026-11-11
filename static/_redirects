@@ -24,7 +24,3 @@
 
 # /people was reworked into /about rather than kept alongside it.
 /people     /about                                         301
-
-# The namespace isolation user page was folded into the page on exposing services.
-/documentation/userdocs/networks/namespace-isolation  /documentation/userdocs/running/ingress/#exposing-to-other-namespaces  301
-/documentation/userdocs/networks/namespace-isolation/ /documentation/userdocs/running/ingress/#exposing-to-other-namespaces  301
