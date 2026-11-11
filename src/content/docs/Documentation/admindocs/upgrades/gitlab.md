@@ -52,7 +52,10 @@ restart GitLab: once the new commit shows as synced, restart with `kubectl -n gi
 
 1. Pick the next version on the [upgrade path](https://docs.gitlab.com/update/upgrade_paths/) and read its
    [upgrade notes](https://docs.gitlab.com/update/). Never skip a required stop. Before moving past one, wait until
-   **Admin > Monitoring > Background migrations** shows nothing pending.
+   **Admin > Monitoring > Background migrations** shows nothing pending. The scheduler runs one batch per migration
+   every two minutes, two migrations at a time, so this can take hours even on small tables. To finish a migration
+   now, run `gitlab-rake gitlab:background_migrations:finalize[...]` in the pod with the arguments described in
+   [background migrations](https://docs.gitlab.com/update/background_migrations/).
 1. If the upgrade could need a rollback, copy the database first, while GitLab is stopped. Self-heal undoes
    `kubectl scale`, so stop it from the repository: merge `replicas: 0` in `manifests/gitlab/gitlab-deployment.yaml`,
    wait for the pod to go, then copy on the Postgres leader:
@@ -63,18 +66,28 @@ restart GitLab: once the new commit shows as synced, restart with `kubectl -n gi
      -c "create database gitlab_before_upgrade template gitlab_production owner gitlab"
    ```
 
-   Put `replicas: 1` back in the same change as the new tag. Drop the copy once the upgrade is confirmed.
+   The copy reads the whole database, so it adds several minutes of downtime. Put `replicas: 1` back in the same
+   change as the new tag. Drop the copy once the upgrade is confirmed.
 
 1. In `manifests/gitlab/gitlab-deployment.yaml`, set `gitlab/gitlab-ee:<version>-ee.0` on both the `gitlab`
    container and the `host-keys` init container, and merge outside the [backup](#backups) run. Argo applies it and the
    Deployment recreates the pod (strategy Recreate), which runs `gitlab-ctl reconfigure` and the database migrations
-   before starting:
+   before starting. The container log is too busy to follow that, so wait for the pod to turn Ready and check the
+   version it runs:
 
    ```bash
-   kubectl -n gitlab logs -f deploy/gitlab -c gitlab   # wait for "gitlab Reconfigured!"
+   kubectl -n gitlab get pod -l app=gitlab,name=gitlab -w   # until READY is 1/1
+   kubectl -n gitlab exec deploy/gitlab -c gitlab -- head -1 /opt/gitlab/version-manifest.txt
    ```
 
 1. Check the sign-in page, a `git clone` over SSH, a Pages site, a registry login and the agent endpoint (see below).
+   Releases can add keys to `gitlab-secrets.json`: if the two hashes below differ, reseal the Secret from the file.
+
+   ```bash
+   kubectl -n gitlab exec deploy/gitlab -c gitlab -- sha256sum /etc/gitlab/gitlab-secrets.json
+   kubectl -n gitlab get secret gitlab-secrets-json -o jsonpath='{.data.gitlab-secrets\.json}' | base64 -d | sha256sum
+   ```
+
 1. Upgrade the registry to the version that release ships: it is set in `config/software/registry.rb` of
    [omnibus-gitlab](https://gitlab.com/gitlab-org/omnibus-gitlab) at the tag `<version>+ee.0`. Its schema in the
    `registry` database moves with it: apply the new version's pre-deployment migrations in a one-off Job made from
