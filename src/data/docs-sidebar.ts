@@ -171,6 +171,7 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
         collapsed: true,
         items: [
           { label: 'LoadBalancer VIPs', link: 'documentation/userdocs/networks/loadbalancer-vips' },
+          { label: 'Namespace isolation', link: 'documentation/userdocs/networks/namespace-isolation' },
           { label: 'FABRIC Integration', link: 'documentation/userdocs/networks/fabric' },
         ],
       },
@@ -322,6 +323,7 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
           { label: 'Cluster user management', link: 'documentation/admindocs/cluster/cluster-user-mgmt' },
           { label: 'Cluster node management', link: 'documentation/admindocs/cluster/node-mgmt' },
           { label: 'Namespace management', link: 'documentation/admindocs/cluster/ns-mgmt' },
+          { label: 'Namespace isolation', link: 'documentation/admindocs/cluster/namespace-isolation' },
           { label: 'Authentik', link: 'documentation/admindocs/cluster/authentik' },
           { label: 'Etcd', link: 'documentation/admindocs/cluster/etcd' },
           { label: 'JupyterLab', link: 'documentation/admindocs/cluster/jupyterlab-admin' },

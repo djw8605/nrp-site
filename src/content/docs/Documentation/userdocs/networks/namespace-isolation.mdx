@@ -1,0 +1,26 @@
+---
+title: Namespace isolation
+description: Pods accept connections from their own namespace, from outside the cluster and from platform services, but not from pods in other namespaces.
+---
+
+Pods in your namespace accept connections from:
+
+- other pods in the same namespace;
+- clients outside the cluster, through an Ingress, a Gateway route or a
+  [LoadBalancer VIP](/documentation/userdocs/networks/loadbalancer-vips/);
+- the platform's shared services, such as the ingress controllers and monitoring.
+
+Connections from pods in **other namespaces** are dropped, on every port. A Service name such as
+`my-service.my-namespace.svc` still resolves from another namespace, but the connection times out instead
+of being refused. This only limits who can connect to your pods: your pods can still connect to the
+internet and to services in other namespaces that accept them.
+
+## Letting another namespace connect
+
+Ask in [support](/documentation/userdocs/start/support/) with your namespace, the Service or pods, the
+port, and the namespaces that should connect. An administrator adds an exception for it.
+
+## Your own NetworkPolicies
+
+Kubernetes NetworkPolicies in your namespace can restrict connections further, for example to let only
+one app reach a database. They can't open connections from other namespaces.
