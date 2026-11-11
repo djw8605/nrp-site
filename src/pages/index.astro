@@ -205,12 +205,12 @@ const capabilities: Capability[] = [
     ],
     actions: [
       { text: 'How the network works', href: '/distributed-infrastructure' },
-      // "Exposing HTTP" is the linked page's own title, and it is short enough
-      // that the row fits on one line: at "Exposing HTTP over ingress" the pair
-      // measured 477px inside a 475px row, so `sm:flex-wrap` did its job and
-      // dropped the link to a second line -- correct behaviour, but it made this
-      // one panel 36px taller than the other three.
-      { text: 'Exposing HTTP', href: '/documentation/userdocs/running/ingress/' },
+      // "Exposing services" is the linked page's own title, and it is short
+      // enough that the row fits on one line: at "Exposing HTTP over ingress"
+      // the pair measured 477px inside a 475px row, so `sm:flex-wrap` did its
+      // job and dropped the link to a second line -- correct behaviour, but it
+      // made this one panel 36px taller than the other three.
+      { text: 'Exposing services', href: '/documentation/userdocs/running/ingress/' },
     ],
     media: {
       kind: 'code',

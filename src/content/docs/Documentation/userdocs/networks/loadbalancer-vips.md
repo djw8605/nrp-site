@@ -5,10 +5,10 @@ description: Use MetalLB LoadBalancer VIPs for IPv4, IPv6, and dual-stack servic
 
 MetalLB manages two address pools, both advertised via BGP to UCSD Prism (AS 26397).
 
-| Pool | Ranges | Size | Protocol |
-|------|--------|------|----------|
-| `default` | `67.58.49.48/28`, `67.58.49.64/27` | 48 addresses | IPv4 |
-| `default-ipv6` | `2607:f720:1720:E100::/64` | 2^64 addresses | IPv6 |
+| Pool           | Ranges                             | Size           | Protocol |
+| -------------- | ---------------------------------- | -------------- | -------- |
+| `default`      | `67.58.49.48/28`, `67.58.49.64/27` | 48 addresses   | IPv4     |
+| `default-ipv6` | `2607:f720:1720:E100::/64`         | 2^64 addresses | IPv6     |
 
 ## IPv4
 
@@ -127,7 +127,7 @@ uvicorn main:app --host :: --port 8000
 **Node.js**
 
 ```js
-app.listen(8080, '::')  // '::' binds both IPv4 and IPv6
+app.listen(8080, '::'); // '::' binds both IPv4 and IPv6
 ```
 
 **Go**
@@ -139,7 +139,10 @@ http.ListenAndServe("[::]:8080", handler)
 ## Constraints
 
 - **ICMP (ping) does not work** for MetalLB VIPs in BGP mode. Use TCP/UDP only.
-- Calico's global policy permits inbound on **ports 443 and 22** by default. Other ports need an existing matching `GlobalNetworkPolicy` or a new exception.
+- Calico's global policy admits **TCP on every port** of the VIP ranges from anywhere. UDP needs a matching
+  `GlobalNetworkPolicy` or a new exception.
+- Pods in other namespaces reach the VIP's TCP ports like the internet does; see
+  [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
 - IPv4 VIPs are globally reachable through UCSD's aggregate `67.58.49.x` route. The `/32` host routes are only used inside UCSD for last-hop forwarding.
 - IPv6 `/128` host routes are advertised globally via UCSD's BGP upstream.
 

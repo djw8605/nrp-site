@@ -82,7 +82,7 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
             label: 'Exposing apps',
             collapsed: true,
             items: [
-              { label: 'Exposing HTTP', link: 'documentation/userdocs/running/ingress' },
+              { label: 'Exposing services', link: 'documentation/userdocs/running/ingress' },
               { label: 'GatewayAPI', link: 'documentation/userdocs/running/gateway' },
             ],
           },
@@ -171,7 +171,6 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
         collapsed: true,
         items: [
           { label: 'LoadBalancer VIPs', link: 'documentation/userdocs/networks/loadbalancer-vips' },
-          { label: 'Namespace isolation', link: 'documentation/userdocs/networks/namespace-isolation' },
           { label: 'FABRIC Integration', link: 'documentation/userdocs/networks/fabric' },
         ],
       },
