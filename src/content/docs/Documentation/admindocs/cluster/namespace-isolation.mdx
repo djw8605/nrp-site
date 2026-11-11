@@ -3,22 +3,25 @@ title: Namespace isolation
 description: How the Calico tenant-isolation policies keep namespaces apart, and how to add exceptions or keep a service to its namespace.
 ---
 
-Pods don't accept connections from pods in other namespaces unless a global rule lets them. The rules are
-Calico policies in the [`tenant-isolation`](https://gitlab.nrp-nautilus.io/prp/calico/-/tree/master/tenant-isolation)
-directory of the `prp/calico` repository. What users see is described in
+Pods don't accept connections from pods in other namespaces unless a global rule or a NetworkPolicy in their
+namespace lets them. The global rules are Calico policies in the
+[`tenant-isolation`](https://gitlab.nrp-nautilus.io/prp/calico/-/tree/master/tenant-isolation) directory of the
+`prp/calico` repository. What users see is described in
 [Namespace isolation](/documentation/userdocs/networks/namespace-isolation/).
 
 ## The policies
 
-- **Tier** `tenant-isolation` (`tier.yaml`): evaluated before the default tier, where Kubernetes
-  NetworkPolicies live, so a `Deny` here is final and namespace NetworkPolicies can't open what it denies.
+- **Tier** `tenant-isolation` (`tier.yaml`): evaluated after the default tier, where Kubernetes
+  NetworkPolicies live. A pod that an ingress NetworkPolicy selects is decided by its namespace's
+  NetworkPolicies alone; the rules below apply only to pods that no NetworkPolicy selects. That is how
+  namespace administrators open their pods to other namespaces.
 - **Baseline** `tenant-isolation.baseline`: a Calico NetworkPolicy in every namespace that denies ingress
   from pods in other namespaces. The portal creates it in each new namespace; `baseline-template.yaml` shows
   its form. It doesn't match traffic from outside the cluster, from nodes or from host-network pods.
 - **Global rules**, checked before the baseline, first match wins:
   - Services that don't authenticate are kept to their own namespace: a `Pass` from that namespace, then a
-    `Deny` from every other source, including the shared services, host-network pods and nodes. Stalwart's
-    FoundationDB and Redis are kept this way.
+    `Deny` from every other source, including the shared services, host-network pods and nodes, unless a
+    NetworkPolicy in that namespace selects those pods. Stalwart's FoundationDB and Redis are kept this way.
   - `shared-services.yaml` (user namespaces) and `system-cross-namespace-allow.yaml` (system namespaces,
     label `nautilus.io/system-namespace=true`) pass connections from the shared-service namespaces, such as
     the ingress controllers, monitoring and the operators, and to specific services, such as Stalwart's

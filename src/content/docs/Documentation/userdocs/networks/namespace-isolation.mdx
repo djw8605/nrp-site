@@ -17,10 +17,41 @@ internet and to services in other namespaces that accept them.
 
 ## Letting another namespace connect
 
-Ask in [support](/documentation/userdocs/start/support/) with your namespace, the Service or pods, the
-port, and the namespaces that should connect. An administrator adds an exception for it.
+Create a NetworkPolicy in your namespace that selects the pods to expose and allows the other namespace:
 
-## Your own NetworkPolicies
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-client-namespace
+  namespace: my-namespace
+spec:
+  podSelector:
+    matchLabels:
+      app: my-service
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {} # pods in this namespace
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: client-namespace
+      ports:
+        - port: 8080
+          protocol: TCP
+```
 
-Kubernetes NetworkPolicies in your namespace can restrict connections further, for example to let only
-one app reach a database. They can't open connections from other namespaces.
+Once a NetworkPolicy selects a pod, that pod accepts only what your NetworkPolicies allow, and the defaults
+above no longer apply to it. List everything it needs besides the new namespace:
+
+- its own namespace (`podSelector: {}`), as in the example;
+- the ingress controller, if an Ingress or Gateway route sends it traffic (`namespaceSelector` on
+  `kubernetes.io/metadata.name: haproxy` or `envoy-gateway-system`);
+- monitoring, if Prometheus scrapes it (`kubernetes.io/metadata.name: monitoring`);
+- clients outside the cluster, with an `ipBlock`.
+
+A rule without `from` allows every source: the internet and every other namespace.
+
+NetworkPolicies also restrict: to let only one app in your namespace reach a database, select the database
+pods and allow only that app.
