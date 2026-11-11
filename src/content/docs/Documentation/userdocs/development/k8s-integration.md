@@ -15,7 +15,7 @@ authorize get a `kubectl` context for your namespace, with no cluster credential
 CI/CD jobs on the shared runners run in the `gitlab-ci-kata` namespace. Through the agent they reach the Kubernetes
 API for your namespace, but namespaces are isolated from each other, so they can't connect to your Services until you
 allow it. For jobs that need them, such as integration tests against your database, turn on authentication in the
-service, then allow `gitlab-ci-kata` with a [NetworkPolicy](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces) in your namespace. The policy lets every job on the
+service (a password, token, client certificate or another method), then allow `gitlab-ci-kata` with a [NetworkPolicy](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces) in your namespace. The policy lets every job on the
 shared runners connect, so the service's authentication is what keeps others out.
 :::
 
