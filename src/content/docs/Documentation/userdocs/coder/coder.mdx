@@ -26,9 +26,9 @@ Each workspace includes a persistent home folder, initially limited to 5GB, with
 
 :::note[Services in your namespace]
 Workspaces run in the shared `coder` namespace, and namespaces are isolated from each other, so a workspace can't
-connect to a database or other service in your own namespace. To work with one,
-[deploy Coder in your namespace](/documentation/userdocs/coder/deploy/). Allowing `coder` with a
-[NetworkPolicy](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces) would open the service to every Coder workspace.
+connect to a database or other service in your own namespace until you allow it. Turn on authentication in the
+service (a password or token), then allow `coder` with a [NetworkPolicy](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces) in your namespace. The policy lets
+every Coder workspace connect, so the service's authentication is what keeps others out.
 :::
 
 ## Coder CLI

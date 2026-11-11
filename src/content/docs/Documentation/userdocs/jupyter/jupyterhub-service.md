@@ -19,10 +19,9 @@ You could either use a desktop with a persistent Internet connection or only use
 
 :::note[Services in your namespace]
 Notebooks run in the hub's shared `jupyterlab` namespace, and namespaces are isolated from each other, so a notebook
-can't connect to a database or other service in your own namespace. To work with one, run your notebook in your
-namespace instead, as a [Jupyter pod](/documentation/userdocs/jupyter/jupyter-pod/) or with
-[your own JupyterHub](/documentation/userdocs/jupyter/jupyterhub/). Allowing `jupyterlab` with a
-[NetworkPolicy](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces) would open the service to every user of the hub.
+can't connect to a database or other service in your own namespace until you allow it. Turn on authentication in the
+service (a password or token), then allow `jupyterlab` with a [NetworkPolicy](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces) in your namespace. The policy
+lets every hub user's notebook connect, so the service's authentication is what keeps others out.
 :::
 
 ## Available Images

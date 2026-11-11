@@ -68,7 +68,7 @@ Once the cluster is running, you can connect to PostgreSQL using a Kubernetes se
 - **Primary Endpoint**: `my-postgres-cluster.default.svc.cluster.local`
 - **Replica Endpoints**: `my-postgres-cluster-repl.default.svc.cluster.local`
 
-These names work from pods in your namespace. Pods in other namespaces, including the hosted JupyterHub and Coder workspaces, can connect only if you allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
+These names work from pods in your namespace. To connect from other namespaces, such as the hosted JupyterHub (`jupyterlab`) or Coder workspaces (`coder`), allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces). Keep password authentication on: the policy lets every pod in the allowed namespaces connect.
 
 Get password for user `postgres`:
 
@@ -182,7 +182,7 @@ CNPG creates Kubernetes services and an application credentials secret automatic
 - **Read-only endpoint**: `my-postgres-cluster-ro.default.svc.cluster.local`
 - **Application credentials**: `my-postgres-cluster-app`
 
-These names work from pods in your namespace. Pods in other namespaces, including the hosted JupyterHub and Coder workspaces, can connect only if you allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
+These names work from pods in your namespace. To connect from other namespaces, such as the hosted JupyterHub (`jupyterlab`) or Coder workspaces (`coder`), allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces). Keep password authentication on: the policy lets every pod in the allowed namespaces connect.
 
 Get the password for `myapp`:
 

@@ -72,7 +72,7 @@ Two services are created automatically:
 - **Cluster Service**: `clickhouse-my-clickhouse.default.svc.cluster.local` (load-balanced across replicas)
 - **Per-pod Service**: `chi-my-clickhouse-main-0-0.default.svc.cluster.local`
 
-These names work from pods in your namespace. Pods in other namespaces, including the hosted JupyterHub and Coder workspaces, can connect only if you allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
+These names work from pods in your namespace. To connect from other namespaces, such as the hosted JupyterHub (`jupyterlab`) or Coder workspaces (`coder`), allow them with a NetworkPolicy; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces). Keep password authentication on: the policy lets every pod in the allowed namespaces connect.
 
 ClickHouse listens on:
 

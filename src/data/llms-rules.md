@@ -42,6 +42,10 @@ any example in the documentation below.
   `allowed_idps` or `allowed_users`. (https://nrp.ai/documentation/userdocs/jupyter/jupyterhub/)
 - HTTP services MUST be exposed through an Ingress with `haproxy-ingress.github.io` or `ingress.kubernetes.io`
   annotations. (https://nrp.ai/documentation/userdocs/running/ingress/)
+- Connections from other namespaces MUST be allowed by a NetworkPolicy in the destination namespace; without one they
+  time out. The hosted JupyterHub (`jupyterlab`), Coder workspaces (`coder`) and jobs on the shared GitLab runners
+  (`gitlab-ci-kata`) are other namespaces. The service should require authentication, since the policy admits every
+  pod in the allowed namespaces. (https://nrp.ai/documentation/userdocs/running/ingress/#exposing-to-other-namespaces)
 - The kubeconfig MUST be used with the `kubelogin` plugin installed.
   (https://nrp.ai/documentation/userdocs/start/getting-started/)
 - Pods, Jobs and data MUST be deleted when no longer needed. Volumes not accessed for 6 months are purged without
