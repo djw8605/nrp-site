@@ -1,6 +1,6 @@
 ---
 title: Scheduling and Exposing
-description: "Take a service from one pod to several with scheduling and horizontal scaling, then expose it."
+description: 'Take a service from one pod to several with scheduling and horizontal scaling, then expose it.'
 ---
 
 In a Kubernetes cluster, orchestration refers to the automated coordination, deployment, scaling, and management of containerized applications and their associated workloads.
@@ -95,7 +95,7 @@ kubectl create -f http2.yaml
 ```
 
 :::caution
-Since we know that containers running in Nautilus aren't exposed to the broader internet, but it's critical to remember that they _are_ exposed to other pods running in our namespace. This is feature is beneficial when thinking about deploying complex software or services in Kubernetes.
+Since we know that containers running in Nautilus aren't exposed to the broader internet, but it's critical to remember that they _are_ exposed to other pods running in our namespace. This is feature is beneficial when thinking about deploying complex software or services in Kubernetes. Pods in other namespaces can't connect to them unless you allow it; see [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
 :::
 
 In order for us to examine what's happening in our deployment, we'll need to access it via another pod running within our namespace.
@@ -249,7 +249,7 @@ Note that you can also use the local DNS name for this (from pod1)
 `curl http://test-svc.<namespace>.svc.cluster.local`
 
 :::note[Namespaces?]
-Do you remember what namespace you are using? Be sure to note your namespace in order to access the service.
+Do you remember what namespace you are using? Be sure to note your namespace in order to access the service. The name resolves from any namespace, but only pods in your own namespace can connect, unless you allow others as described in [Exposing to other namespaces](/documentation/userdocs/running/ingress/#exposing-to-other-namespaces).
 :::
 
 ## Exposing public services
@@ -292,7 +292,7 @@ kubectl create -f ingress.yaml
 You should now be able to fetch the Web pages from your browser by opening <https://test-service.nrp-nautilus.io>.
 
 :::note[HTTPS and SSL]
-Note that SSL termination is already provided for you. More information is available in [Ingress section](/documentation/userdocs/running/ingress).
+Note that SSL termination is already provided for you. More information is available in [Exposing services](/documentation/userdocs/running/ingress).
 :::
 
 You can now delete the deployment:
