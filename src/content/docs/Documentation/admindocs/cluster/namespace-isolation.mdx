@@ -15,9 +15,12 @@ rule lets them. The global rules are Calico policies in the
   their own namespace. When admins open a tenant service to another namespace on an owner's behalf, they do it the
   same way: a NetworkPolicy in the destination namespace, labeled `nrp.ai/policy=cross-ns-allow`, with the reason in
   the `nrp.ai/reason` annotation. The owner can change or remove it.
-- **The global rules** in `prp/calico` hold only what namespace administrators mustn't control: the baseline,
-  exceptions into system namespaces (label `nautilus.io/system-namespace=true`), the platform services that reach
-  every pod, and services that are public anyway.
+- **The global rules** in `prp/calico` hold what applies to every namespace: the baseline, the platform services
+  that reach every pod, the portal and cluster DNS.
+- **Cluster administrators' exceptions for one namespace**, such as a system service that other namespaces use or
+  the ports behind a public LoadBalancer VIP, are namespaced Calico policies in that namespace. They're kept in the
+  namespace's own repository if it has a current one, otherwise in `prp/calico` under `namespace-policies/`. They
+  only add what they say, and a NetworkPolicy of the namespace's administrators still decides first.
 - **Services that don't authenticate** are kept to their own namespace by a NetworkPolicy in that namespace, labeled
   `nrp.ai/policy=namespace-only`, with the reason in `nrp.ai/reason`. It lives only in the namespace; like any
   NetworkPolicy there, the namespace's administrators can change it.
@@ -32,14 +35,15 @@ rule lets them. The global rules are Calico policies in the
 - **Services kept to their namespace**: a NetworkPolicy that selects the service's pods and allows only pods of the
   same namespace. Being a NetworkPolicy, it decides before the global rules, so the shared services, host-network
   pods and nodes don't reach those pods either.
-- **Global rules**, checked before the baseline, first match wins:
-  - `shared-services.yaml` (user namespaces) and `system-cross-namespace-allow.yaml` (system namespaces) pass
-    connections from the shared-service namespaces (ingress controllers, monitoring and the operators that connect
-    to the pods they manage) and the portal, and, in system namespaces, to the specific services that clients in other
-    namespaces need.
-  - `internet-visible.yaml` passes every namespace to what the internet already reaches: the TCP ports behind public
-    LoadBalancer VIPs, and Prometheus and Thanos, whose Ingresses are public. An in-cluster client of a VIP keeps its
-    pod address, so without this rule it would be blocked while the internet gets through.
+- **Global rules**, checked before the baseline: `shared-services.yaml` (user namespaces) and
+  `system-cross-namespace-allow.yaml` (system namespaces) pass connections from the shared-service namespaces
+  (ingress controllers, monitoring and the operators that connect to the pods they manage) and the portal, and, in
+  system namespaces, to cluster DNS.
+- **Namespace exceptions** (`namespace-policies/`): namespaced Calico policies in the `tenant-isolation` tier, between
+  the global rules and the baseline, with `Pass` rules for the services other namespaces need. The generated
+  `<namespace>.internet-visible.yaml` files pass every namespace to what the internet already reaches: the TCP ports
+  behind public LoadBalancer VIPs, and the public Ingress backends listed in the generator. An in-cluster client of a
+  VIP keeps its pod address, so without them it would be blocked while the internet gets through.
 
 Every rule in `shared-services.yaml` and `system-cross-namespace-allow.yaml` must be a `Pass`. The portal checks both
 policies before it creates a namespace and refuses while either has a `Deny` or `Allow` rule, which stops onboarding.
@@ -65,19 +69,23 @@ kubectl -n kube-system get jobs -l app=tenant-isolation-baseline
 
 ## Changing the rules
 
-Edit the files in `prp/calico` and merge to `master`; CI applies them with `calicoctl apply`.
+Edit the files in `prp/calico` and merge to `master`; CI applies them with `calicoctl apply`. For the namespace
+exceptions, CI also deletes every policy labeled `nrp.ai/managed-by=prp-calico` that no file in `namespace-policies/`
+holds any more, so removing a file or a policy cleans up after itself. It validates every file first and stops on any
+error; `namespace-policies/README.md` lists the rules each file must follow.
 
 - CI runs for every pushed branch, so push work in progress with `git push -o ci.skip`.
 - A push that changes `.gitlab-ci.yml` doesn't deploy; push the files it applies in a later commit.
-- `calicoctl apply` doesn't delete: remove a policy that leaves the repository with
-  `calicoctl delete globalnetworkpolicy <name>` in the `calicoctl` pod in `kube-system`.
+- For the global rules, `calicoctl apply` doesn't delete: remove a GlobalNetworkPolicy that leaves the repository
+  with `calicoctl delete globalnetworkpolicy <name>` in the `calicoctl` pod in `kube-system`.
 
-Add only `Pass` rules to the exception files. To keep a service to its namespace, create a NetworkPolicy in that
-namespace instead, as described above. After adding or removing a LoadBalancer Service, regenerate the
-internet-visible rules and commit the result:
+Add only `Pass` rules to the exception files and the namespace exceptions. To let other namespaces reach one
+namespace's service, add a namespace exception rather than a global rule. To keep a service to its namespace, create
+a NetworkPolicy in that namespace instead, as described above. After adding or removing a LoadBalancer Service,
+regenerate the internet-visible exceptions and commit the result:
 
 ```bash
-kubectl get svc -A -o json | tenant-isolation/generate-internet-visible.py > tenant-isolation/internet-visible.yaml
+kubectl get svc -A -o json | namespace-policies/generate-internet-visible.py
 ```
 
 ## Checking a connection
