@@ -16,8 +16,11 @@ rule lets them. The global rules are Calico policies in the
   same way: a NetworkPolicy in the destination namespace, labeled `nrp.ai/policy=cross-ns-allow`, with the reason in
   the `nrp.ai/reason` annotation. The owner can change or remove it.
 - **The global rules** in `prp/calico` hold only what namespace administrators mustn't control: the baseline,
-  services kept to their namespace, exceptions into system namespaces (label `nautilus.io/system-namespace=true`),
-  the platform services that reach every pod, and services that are public anyway.
+  exceptions into system namespaces (label `nautilus.io/system-namespace=true`), the platform services that reach
+  every pod, and services that are public anyway.
+- **Services that don't authenticate** are kept to their own namespace by a NetworkPolicy in that namespace, labeled
+  `nrp.ai/policy=namespace-only`, with the reason in `nrp.ai/reason`. Cluster administrators add it and keep its
+  manifest in `prp/calico`; like any NetworkPolicy in the namespace, the namespace's administrators can change it.
 
 ## The policies
 
@@ -26,10 +29,11 @@ rule lets them. The global rules are Calico policies in the
   apply only to pods that no NetworkPolicy selects.
 - **Baseline** `tenant-isolation.baseline`: a Calico NetworkPolicy in every namespace that denies ingress from pods
   in other namespaces. It doesn't match traffic from outside the cluster, from nodes or from host-network pods.
+- **Services kept to their namespace**: a NetworkPolicy that selects the service's pods and allows only pods of the
+  same namespace. Being a NetworkPolicy, it decides before the global rules, so the shared services, host-network
+  pods and nodes don't reach those pods either. Stalwart's FoundationDB and Redis are kept this way
+  (`stalwart-datastores.yaml`).
 - **Global rules**, checked before the baseline, first match wins:
-  - Services that don't authenticate are kept to their own namespace: a `Pass` from that namespace, then a `Deny`
-    from every other source, including the shared services, host-network pods and nodes. Stalwart's FoundationDB
-    and Redis are kept this way.
   - `shared-services.yaml` (user namespaces) and `system-cross-namespace-allow.yaml` (system namespaces) pass
     connections from the shared-service namespaces (ingress controllers, monitoring and the operators that connect
     to the pods they manage) and the portal, and, in system namespaces, to specific services such as Stalwart's mail
@@ -37,6 +41,9 @@ rule lets them. The global rules are Calico policies in the
   - `internet-visible.yaml` passes every namespace to what the internet already reaches: the TCP ports behind public
     LoadBalancer VIPs, and Prometheus and Thanos, whose Ingresses are public. An in-cluster client of a VIP keeps its
     pod address, so without this rule it would be blocked while the internet gets through.
+
+Every rule in `shared-services.yaml` and `system-cross-namespace-allow.yaml` must be a `Pass`. The portal checks both
+policies before it creates a namespace and refuses while either has a `Deny` or `Allow` rule, which stops onboarding.
 
 A namespace belongs in the shared-service list only if its pods connect to pods in other namespaces, since anyone who
 can run a pod there reaches every pod in the cluster. The same holds for namespaces exempt from the
@@ -66,8 +73,9 @@ Edit the files in `prp/calico` and merge to `master`; CI applies them with `cali
 - `calicoctl apply` doesn't delete: remove a policy that leaves the repository with
   `calicoctl delete globalnetworkpolicy <name>` in the `calicoctl` pod in `kube-system`.
 
-To keep a service to its namespace, copy the Stalwart pair at the top of `system-cross-namespace-allow.yaml`. After
-adding or removing a LoadBalancer Service, regenerate the internet-visible rules and commit the result:
+Add only `Pass` rules to the exception files. To keep a service to its namespace, add a NetworkPolicy like
+`stalwart-datastores.yaml` to the repository and apply it with `kubectl apply -f`; CI applies only the Calico files.
+After adding or removing a LoadBalancer Service, regenerate the internet-visible rules and commit the result:
 
 ```bash
 kubectl get svc -A -o json | tenant-isolation/generate-internet-visible.py > tenant-isolation/internet-visible.yaml
