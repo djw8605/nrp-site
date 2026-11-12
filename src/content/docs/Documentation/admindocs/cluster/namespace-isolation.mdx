@@ -19,8 +19,8 @@ rule lets them. The global rules are Calico policies in the
   exceptions into system namespaces (label `nautilus.io/system-namespace=true`), the platform services that reach
   every pod, and services that are public anyway.
 - **Services that don't authenticate** are kept to their own namespace by a NetworkPolicy in that namespace, labeled
-  `nrp.ai/policy=namespace-only`, with the reason in `nrp.ai/reason`. Cluster administrators add it and keep its
-  manifest in `prp/calico`; like any NetworkPolicy in the namespace, the namespace's administrators can change it.
+  `nrp.ai/policy=namespace-only`, with the reason in `nrp.ai/reason`. It lives only in the namespace; like any
+  NetworkPolicy there, the namespace's administrators can change it.
 
 ## The policies
 
@@ -32,7 +32,7 @@ rule lets them. The global rules are Calico policies in the
 - **Services kept to their namespace**: a NetworkPolicy that selects the service's pods and allows only pods of the
   same namespace. Being a NetworkPolicy, it decides before the global rules, so the shared services, host-network
   pods and nodes don't reach those pods either. Stalwart's FoundationDB and Redis are kept this way
-  (`stalwart-datastores.yaml`).
+  (`stalwart/datastores-stalwart-only`).
 - **Global rules**, checked before the baseline, first match wins:
   - `shared-services.yaml` (user namespaces) and `system-cross-namespace-allow.yaml` (system namespaces) pass
     connections from the shared-service namespaces (ingress controllers, monitoring and the operators that connect
@@ -73,9 +73,9 @@ Edit the files in `prp/calico` and merge to `master`; CI applies them with `cali
 - `calicoctl apply` doesn't delete: remove a policy that leaves the repository with
   `calicoctl delete globalnetworkpolicy <name>` in the `calicoctl` pod in `kube-system`.
 
-Add only `Pass` rules to the exception files. To keep a service to its namespace, add a NetworkPolicy like
-`stalwart-datastores.yaml` to the repository and apply it with `kubectl apply -f`; CI applies only the Calico files.
-After adding or removing a LoadBalancer Service, regenerate the internet-visible rules and commit the result:
+Add only `Pass` rules to the exception files. To keep a service to its namespace, create a NetworkPolicy like
+`stalwart/datastores-stalwart-only` in that namespace instead. After adding or removing a LoadBalancer Service,
+regenerate the internet-visible rules and commit the result:
 
 ```bash
 kubectl get svc -A -o json | tenant-isolation/generate-internet-visible.py > tenant-isolation/internet-visible.yaml
