@@ -31,13 +31,12 @@ rule lets them. The global rules are Calico policies in the
   in other namespaces. It doesn't match traffic from outside the cluster, from nodes or from host-network pods.
 - **Services kept to their namespace**: a NetworkPolicy that selects the service's pods and allows only pods of the
   same namespace. Being a NetworkPolicy, it decides before the global rules, so the shared services, host-network
-  pods and nodes don't reach those pods either. Stalwart's FoundationDB and Redis are kept this way
-  (`stalwart/datastores-stalwart-only`).
+  pods and nodes don't reach those pods either.
 - **Global rules**, checked before the baseline, first match wins:
   - `shared-services.yaml` (user namespaces) and `system-cross-namespace-allow.yaml` (system namespaces) pass
     connections from the shared-service namespaces (ingress controllers, monitoring and the operators that connect
-    to the pods they manage) and the portal, and, in system namespaces, to specific services such as Stalwart's mail
-    ports or the TURN REST service.
+    to the pods they manage) and the portal, and, in system namespaces, to the specific services that clients in other
+    namespaces need.
   - `internet-visible.yaml` passes every namespace to what the internet already reaches: the TCP ports behind public
     LoadBalancer VIPs, and Prometheus and Thanos, whose Ingresses are public. An in-cluster client of a VIP keeps its
     pod address, so without this rule it would be blocked while the internet gets through.
@@ -73,9 +72,9 @@ Edit the files in `prp/calico` and merge to `master`; CI applies them with `cali
 - `calicoctl apply` doesn't delete: remove a policy that leaves the repository with
   `calicoctl delete globalnetworkpolicy <name>` in the `calicoctl` pod in `kube-system`.
 
-Add only `Pass` rules to the exception files. To keep a service to its namespace, create a NetworkPolicy like
-`stalwart/datastores-stalwart-only` in that namespace instead. After adding or removing a LoadBalancer Service,
-regenerate the internet-visible rules and commit the result:
+Add only `Pass` rules to the exception files. To keep a service to its namespace, create a NetworkPolicy in that
+namespace instead, as described above. After adding or removing a LoadBalancer Service, regenerate the
+internet-visible rules and commit the result:
 
 ```bash
 kubectl get svc -A -o json | tenant-isolation/generate-internet-visible.py > tenant-isolation/internet-visible.yaml
