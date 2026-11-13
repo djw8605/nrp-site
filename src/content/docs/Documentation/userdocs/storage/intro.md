@@ -45,7 +45,7 @@ new Runtime().module(define, name => {
 
 [Linstor](https://linbit.com/linstor/) provides the fastest and the smallest latency block storage, but can't handle large (>10TB) volumes. Can be used for VM images, high-loaded databases, etc.
 
-**Linstor is the only block storage that can recover from a node that mounts the storage going offline - the pod will be migrated to another node. In case of Ceph it will be stuck until the node is back online. This is good for services requiring HA.**
+Neither Linstor nor Ceph moves a pod off a node that goes offline: the pod stays `Terminating` until the node is back online. See the [FAQ](/documentation/userdocs/start/faq/).
 
 [Comparison of Linstor vs Ceph by Linstor](https://linbit.com/blog/how-does-linstor-compare-to-ceph/)
 
