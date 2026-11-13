@@ -1704,7 +1704,7 @@ On this level, you can also set up load-balancing between multiple models. Havin
 
 **Make sure to delete the `rules:` and update the `AIGatewayRoute` with `kubectl apply -f <file>` if a model is removed. If all models under `rules:` were deleted, make sure to delete the `AIGatewayRoute` resource manually.**
 
-`backendRefs` point at an [AIServiceBackend](#aiservicebackend) for a single endpoint, or at an `InferencePool` (`group: inference.networking.k8s.io`) for a pooled model, whose endpoint picker in `inference-pool/inferencepool-<model>.yaml` routes on queue depth, KV-cache usage and prefix-cache locality. `modelNameOverride` must be a name every pod in the pool advertises with `--served-model-name`, or that pod answers 404.
+`backendRefs` point at an [AIServiceBackend](#aiservicebackend) for a single endpoint, or at an `InferencePool` (`group: inference.networking.k8s.io`) for a pooled model, whose endpoint picker (the [llm-d-router](https://github.com/llm-d/llm-d-router) EPP, deployed in `inference-pool/inferencepool-<model>.yaml` and configured by `inference-pool/epp-config.yaml`) routes on queue depth, KV-cache usage and prefix-cache locality. `modelNameOverride` must be a name every pod in the pool advertises with `--served-model-name`, or that pod answers 404.
 
 Example (under https://gitlab.nrp-nautilus.io/prp/llm-proxy/-/tree/main/models-config/gatewayroute):
 
