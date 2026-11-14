@@ -48,6 +48,18 @@ build-and-push-job:
 
 The above Kaniko builder [has severe speed problems pushing to GitLab](https://gitlab.com/gitlab-org/gitlab/-/issues/241996#note_1524123148), which is resolved by setting the environment variable `GODEBUG="http2client=0"`.
 
+Each job on the shared runners runs in its own virtual machine. By default it gets 4 CPUs, 8Gi of memory and 50Gi of ephemeral storage. A job that needs more asks for it in its `variables`, up to the runner's caps:
+
+| Variable                                                                      | Default   | Cap    |
+| ----------------------------------------------------------------------------- | --------- | ------ |
+| `KUBERNETES_CPU_REQUEST` / `KUBERNETES_CPU_LIMIT`                             | 1 / 4     | 2 / 12 |
+| `KUBERNETES_MEMORY_REQUEST` / `KUBERNETES_MEMORY_LIMIT`                       | 8Gi / 8Gi | 50Gi   |
+| `KUBERNETES_EPHEMERAL_STORAGE_REQUEST` / `KUBERNETES_EPHEMERAL_STORAGE_LIMIT` | 0 / 50Gi  | 1Ti    |
+
+Image builds are the usual reason to raise them. Kaniko writes every layer to the pod's disk, and a build that unpacks a large archive holds it several times at once. A build that goes over its ephemeral-storage limit is evicted with `Container build exceeded its local ephemeral storage limit`, and one that runs out of memory ends with exit code 137. Set the request and the limit of ephemeral storage to the same value, so that the job is placed on a node with that much disk (see [Adjust ephemeral-size to your data volume](/documentation/userdocs/running/io-jobs/#adjust-ephemeral-size-to-your-data-volume-otherwise-pod-can-be-killed-by-kubernetes)), and ask for what the build uses, because the nodes' disks are shared.
+
+Two Kaniko settings keep large builds small. `--compressed-caching=false` stops Kaniko from keeping each compressed layer in memory, at the cost of compressing it again from disk. The job variable `FF_KANIKO_SHARED_BASE_CACHE: "0"` stops Kaniko v1.29 and later from first downloading the whole base image to disk, which adds the image's size to the build's disk use and ends the build if the connection drops during that download. The `debug` image tag follows each release, and Kaniko's README schedules that variable for deprecation in v1.30.0, after which it may have no effect, so look for `shared-base:` lines in the build log after an upgrade.
+
 The below example is the variant for using Docker (as there is only one dedicated build server available, only use when image compatibility with the Docker builder is an important priority):
 
 ```yaml
