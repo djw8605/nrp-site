@@ -74,7 +74,7 @@ kubectl taint node <node> <key>:NoSchedule-              # remove
 kubectl taint node <node> <key>=<value>:NoSchedule       # put back once the OSDs are up
 ```
 
-Ceph does not mark OSDs out on its own when a whole rack or larger CRUSH subtree is down (`mon_osd_down_out_subtree_limit` is `rack`), so nothing re-replicates while a site is down. A pool whose failure domain is `host` can place two copies or erasure-code shards of a placement group at one site that has two storage hosts; while that site is down, those placement groups are below `min_size` and stop serving I/O.
+Ceph does not mark OSDs out on its own when a whole host or a larger CRUSH subtree is down (`mon_osd_down_out_subtree_limit` is `host`; see [the settings every Rook cluster shares](/documentation/admindocs/storage/ceph/#settings-every-rook-cluster-shares)), so nothing re-replicates while a node reboots or a site is down, and no cluster needs the `noout` flag for a reboot. A pool whose failure domain is `host` can place two copies or erasure-code shards of a placement group at one site that has two storage hosts; while that site is down, those placement groups are below `min_size` and stop serving I/O.
 
 ## Recycling a node
 
