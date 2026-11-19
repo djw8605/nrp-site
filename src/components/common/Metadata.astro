@@ -1,11 +1,11 @@
 ---
 import merge from 'lodash.merge';
-import { AstroSeo } from '@astrolib/seo';
+import { SEO } from 'astro-seo';
 
-import type { Props as AstroSeoProps } from '@astrolib/seo';
+import type { SEOProps } from 'astro-seo';
 
 import { SITE, METADATA, I18N } from 'astrowind:config';
-import type { MetaData } from '~/types';
+import type { MetaData, MetaDataOpenGraph, MetaDataTwitter } from '~/types';
 import { getCanonical } from '~/utils/permalinks';
 
 import { adaptOpenGraphImages } from '~/utils/images';
@@ -24,45 +24,80 @@ const {
   twitter = {},
 } = Astro.props;
 
-const seoProps: AstroSeoProps = merge(
-  {
-    title: '',
-    titleTemplate: '%s',
-    canonical: canonical,
-    noindex: true,
-    nofollow: true,
-    description: undefined,
-    openGraph: {
+// Page props win over the defaults in src/config.yaml, which win over these.
+const pageTitle = title ?? METADATA?.title?.default ?? '';
+const pageDescription = description ?? METADATA?.description;
+const robotsIndex = robots?.index ?? METADATA?.robots?.index ?? false;
+const robotsFollow = robots?.follow ?? METADATA?.robots?.follow ?? false;
+
+const og: MetaDataOpenGraph = await adaptOpenGraphImages(
+  merge(
+    {
       url: canonical,
-      site_name: SITE?.name,
+      siteName: SITE?.name,
       images: [],
       locale: I18N?.language || 'en',
       type: 'website',
     },
-    twitter: {
-      cardType: openGraph?.images?.length ? 'summary_large_image' : 'summary',
-    },
-  },
-  {
-    title: METADATA?.title?.default,
-    titleTemplate: METADATA?.title?.template,
-    noindex: typeof METADATA?.robots?.index !== 'undefined' ? !METADATA.robots.index : undefined,
-    nofollow: typeof METADATA?.robots?.follow !== 'undefined' ? !METADATA.robots.follow : undefined,
-    description: METADATA?.description,
-    openGraph: METADATA?.openGraph,
-    twitter: METADATA?.twitter,
-  },
-  {
-    title: title,
-    titleTemplate: ignoreTitleTemplate ? '%s' : undefined,
-    canonical: canonical,
-    noindex: typeof robots?.index !== 'undefined' ? !robots.index : undefined,
-    nofollow: typeof robots?.follow !== 'undefined' ? !robots.follow : undefined,
-    description: description,
-    openGraph: { url: canonical, ...openGraph },
-    twitter: twitter,
-  }
+    METADATA?.openGraph,
+    { url: canonical, ...openGraph }
+  ),
+  Astro.site
 );
+
+const tw: MetaDataTwitter = merge(
+  { cardType: openGraph?.images?.length ? 'summary_large_image' : 'summary' },
+  METADATA?.twitter,
+  twitter
+);
+
+// og:title is the page title without the " — NRP" template.
+const ogTags = {
+  'og:title': pageTitle,
+  'og:type': og.type || 'website',
+  'og:url': og.url,
+  'og:description': pageDescription,
+  'og:locale': og.locale,
+  'og:site_name': og.siteName,
+};
+
+const image = og.images?.[0]?.url ? og.images[0] : undefined;
+
+const seoProps: SEOProps = {
+  title: pageTitle,
+  titleTemplate: ignoreTitleTemplate ? '%s' : METADATA?.title?.template || '%s',
+  canonical,
+  noindex: !robotsIndex,
+  nofollow: !robotsFollow,
+  description: pageDescription,
+  // astro-seo writes Open Graph tags only for a page with an image. Every page
+  // gets the default from src/config.yaml, but if an image fails to resolve the
+  // rest are written by hand, so the page keeps its link preview text.
+  openGraph: image
+    ? {
+        basic: { title: ogTags['og:title'], type: ogTags['og:type'], image: image.url, url: ogTags['og:url'] },
+        optional: {
+          description: ogTags['og:description'],
+          locale: ogTags['og:locale'],
+          siteName: ogTags['og:site_name'],
+        },
+        image: { width: image.width, height: image.height },
+      }
+    : undefined,
+  extend: image
+    ? undefined
+    : {
+        meta: Object.entries(ogTags)
+          .filter(([, content]) => content)
+          .map(([property, content]) => ({ property, content })),
+      },
+  twitter: {
+    card: tw.cardType as NonNullable<SEOProps['twitter']>['card'],
+    site: tw.site,
+    creator: tw.handle,
+  },
+  surpressWarnings: true,
+};
 ---
 
-<AstroSeo {...{ ...seoProps, openGraph: await adaptOpenGraphImages(seoProps?.openGraph, Astro.site) }} />
+<SEO {...seoProps} />

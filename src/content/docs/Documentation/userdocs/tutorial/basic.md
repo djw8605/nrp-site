@@ -89,7 +89,7 @@ kubectl get services
 
 Let’s create a simple generic pod, and then login into it.
 
-### A simple YAML file <a id="pod1"></a>
+### <a id="pod1"></a>A simple YAML file
 
 Create the `pod1.yaml` file with the following contents by copy-pasting:
 

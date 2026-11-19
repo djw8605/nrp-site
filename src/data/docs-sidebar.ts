@@ -2,8 +2,7 @@ import type { StarlightUserConfig } from '@astrojs/starlight/types';
 
 // The Starlight docs sidebar, kept by hand: adding or removing a page under
 // src/content/docs/Documentation/ means editing this array. astro.config.ts
-// passes it to Starlight, and src/pages/llms.txt.ts walks it so /llms.txt
-// lists the pages in the same order.
+// passes it to Starlight.
 export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
   {
     label: 'Start Here',
@@ -367,9 +366,5 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
         ],
       },
     ],
-  },
-  {
-    label: 'llms.txt for AI assistants',
-    link: '/llms.txt',
   },
 ];

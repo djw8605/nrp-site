@@ -23,18 +23,18 @@
  * campus IT staff evaluating a hardware contribution that the page they had
  * just opened "may not be relevant" to them.
  */
-import type { Props } from '@astrojs/starlight/props';
-
 // Starlight's own PAGE_TITLE_ID. `@astrojs/starlight/constants` is not an
-// exported subpath in 0.29, so the value is inlined — it must stay `_top`,
-// because the skip link and the "Overview" entry in the table of contents both
-// target that id.
+// exported subpath, so the value is inlined — it must stay `_top`, because the
+// skip link and the "Overview" entry in the table of contents both target that
+// id.
 const PAGE_TITLE_ID = '_top';
 
-const { entry, sidebar } = Astro.props;
+// Since Starlight 0.32, overrides read route data from locals; `Astro.props`
+// is empty.
+const { entry, sidebar } = Astro.locals.starlightRoute;
 
 // The `Group` type is not from Starlight's public exports, so the tree is
-// typed structurally; `Astro.props.sidebar` is assignable to it.
+// typed structurally; the route's `sidebar` is assignable to it.
 type TrailNode =
   | { type: 'link'; label: string; href: string; isCurrent: boolean }
   | { type: 'group'; label: string; entries: TrailNode[] };
@@ -63,9 +63,8 @@ const crumbGroups = groupsOnTrail.filter(
   (label, i) => !(i === 0 && label === 'User Guide' && groupsOnTrail.length > 1 && isUserGuide)
 );
 
-// `slug` is the lowercased route path; `id` is the file path within the
-// collection. Either identifies the section, so normalize and check both.
-const path = `${entry.slug ?? ''}/${entry.id ?? ''}`.toLowerCase();
+// Under Starlight's docsLoader, `id` is the lowercased route path.
+const path = entry.id.toLowerCase();
 
 const section = path.includes('admindocs/participating')
   ? {
@@ -175,7 +174,7 @@ const showTrail = crumbGroups.length > 0;
     color: var(--sl-color-gray-4);
   }
 
-  /* Only segments with a destination look clickable. Starlight 0.29 sidebar
+  /* Only segments with a destination look clickable. Starlight sidebar
      groups (User Guide, Running, …) have no landing page — linking them to
      some arbitrary member would be a crumb that lies. Real links take the
      accent color plus an underline; a gray-on-gray underline alone read as

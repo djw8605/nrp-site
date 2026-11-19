@@ -1,5 +1,5 @@
 /* Docs-only styles. Loaded via `customCss` in astro.config.ts.
-   Docs routes do not load Tailwind (see applyBaseStyles in astro.config.ts),
+   Docs routes do not load Tailwind (see the Tailwind note in astro.config.ts),
    so Starlight's own list and prose styles apply unmodified.
 
    The brand bridge (DESIGN.md §11). Everything below feeds the marketing
@@ -7,7 +7,13 @@
    faces, the logo-sampled teal ramp, and the surface ladder, retargeted from
    the default blue chrome. The literal colors here MIRROR DESIGN.md §2 — if a
    ramp value changes there, change it here too. They are repeated rather than
-   referenced because the docs bundle never loads CustomStyles.astro. */
+   referenced because the docs bundle never loads CustomStyles.astro.
+
+   Starlight's own CSS lives in cascade layers, so anything unlayered here
+   beats it regardless of specificity. Defaults meant to yield to Starlight's
+   component styles go in `nrp-defaults`, ordered beneath it. */
+
+@layer nrp-defaults, starlight;
 
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/space-grotesk';
@@ -73,7 +79,7 @@
 :is(h1, h2, h3, h4, h5, h6),
 .site-title,
 starlight-toc summary,
-starlight-menu-button {
+.sl-menu-button {
   font-family: 'Space Grotesk Variable', var(--sl-font);
   letter-spacing: -0.01em;
 }
@@ -99,8 +105,10 @@ starlight-menu-button {
   background-color: color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
 }
 
-* {
-  scrollbar-color: var(--sl-color-gray-5) transparent;
+@layer nrp-defaults {
+  * {
+    scrollbar-color: var(--sl-color-gray-5) transparent;
+  }
 }
 
 /* Compatibility shim. Four legacy admin pages wrap link lists in
@@ -131,11 +139,14 @@ starlight-menu-button {
 /*
  * The browser focus ring is system blue — the one confirmation a keyboard
  * user gets, and the least themed thing on the page. Token it to the accent
- * ramp (DESIGN.md §4) without out-specifying component focus styles.
+ * ramp (DESIGN.md §4) without overriding component focus styles: the layer
+ * puts it beneath Starlight's.
  */
-:where(a[href], button, summary, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--sl-color-text-accent);
-  outline-offset: 2px;
+@layer nrp-defaults {
+  :where(a[href], button, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
 }
 
 /*
