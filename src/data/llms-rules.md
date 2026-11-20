@@ -44,8 +44,8 @@ any example in the documentation linked below.
   (https://nrp.ai/documentation/userdocs/start/getting-started/)
 - Pods, Jobs and data MUST be deleted when no longer needed. Volumes not accessed for 6 months are purged without
   notice. (https://nrp.ai/documentation/userdocs/start/policies/#data-purging)
-- Code MUST come from a Git repository (NRP GitLab, cloned at pod start or in an init container) or be built into a
-  container image. Data, inputs, results and build artifacts MUST live on a PVC or in S3.
+- Code beyond a short script MUST come from a Git repository (for example on NRP GitLab, cloned at pod start or in an
+  init container), a container image or a PVC. Data, inputs, results and build artifacts MUST live on a PVC or in S3.
   (https://nrp.ai/documentation/userdocs/start/policies/#kubernetes-objects-are-not-storage)
 - Managed LLM use MUST stay within 48,000 output tokens per minute per API token and model and within each model's
   concurrency limit; requests using at least 35% of the context length are limited to 1 concurrent request per user.

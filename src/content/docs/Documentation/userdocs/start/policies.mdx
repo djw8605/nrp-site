@@ -15,7 +15,7 @@ import { Steps } from '@astrojs/starlight/components';
     - GPU > 40%, CPU 20-200%, RAM 20-150% of requested amount.
 - Users running a **Job with `sleep` command** or equivalent (script ending with "sleep") will be banned from using the cluster.
 - Clean up your data frequently. Any storage volume that was **not accessed for 6 months can be purged without notification**.
-- [**Kubernetes objects are not storage**](#kubernetes-objects-are-not-storage): ConfigMaps hold configuration and Secrets hold credentials, nothing else. Keep code in a [Git repository](/documentation/userdocs/development/gitlab/) and data on a [storage volume](/documentation/userdocs/storage/intro/) or in [S3](/documentation/userdocs/storage/ceph-s3/).
+- [**Kubernetes objects are not storage**](#kubernetes-objects-are-not-storage): ConfigMaps hold configuration and Secrets hold credentials, nothing else. Keep code in a [Git repository](/documentation/userdocs/development/gitlab/), a container image or a volume, and data on a [storage volume](/documentation/userdocs/storage/intro/) or in [S3](/documentation/userdocs/storage/ceph-s3/).
 :::
 
 ## LLM Usage
@@ -156,7 +156,7 @@ Everything you create through the Kubernetes API is kept in the cluster's own co
     Objects are capped at about 1 MiB. That cap is a hard limit, not an allowance.
 4. Do not create one object per Job, run or version (`my-code-0001`, `my-code-0002`, …). Update a single object in place. If a Job needs a ConfigMap of its own, delete the ConfigMap together with the Job. An `ownerReference` to the Job makes Kubernetes do this for you. Otherwise, objects stay behind after their Jobs are gone and keep piling up.
 5. Put code and data where they belong:
-    - **Code** belongs in a Git repository on [GitLab](/documentation/userdocs/development/gitlab/). Clone it when the pod starts (for example, in an init container), or build it into a container image with GitLab CI.
+    - **Code** belongs in a Git repository on [GitLab](/documentation/userdocs/development/gitlab/). Clone it when the pod starts (for example, in an init container), build it into a container image with GitLab CI, or keep it on a persistent volume.
     - **Data, results and build artifacts** belong on a [persistent volume](/documentation/userdocs/storage/intro/) or in [S3 object storage](/documentation/userdocs/storage/ceph-s3/).
 </Steps>
 
