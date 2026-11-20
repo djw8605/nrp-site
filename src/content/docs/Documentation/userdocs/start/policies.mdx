@@ -15,6 +15,7 @@ import { Steps } from '@astrojs/starlight/components';
     - GPU > 40%, CPU 20-200%, RAM 20-150% of requested amount.
 - Users running a **Job with `sleep` command** or equivalent (script ending with "sleep") will be banned from using the cluster.
 - Clean up your data frequently. Any storage volume that was **not accessed for 6 months can be purged without notification**.
+- [**Kubernetes objects are not storage**](#kubernetes-objects-are-not-storage): ConfigMaps hold configuration and Secrets hold credentials, nothing else. Keep code in a [Git repository](/documentation/userdocs/development/gitlab/) and data on a [storage volume](/documentation/userdocs/storage/intro/) or in [S3](/documentation/userdocs/storage/ceph-s3/).
 :::
 
 ## LLM Usage
@@ -138,6 +139,25 @@ be deleted. Any data in persistent volumes will remain.
 1. Please [purge](/documentation/userdocs/storage/purging/) any data you do not need. You should clean up your storage at regular intervals.
 2. NRP resources should not be used as archival storage. You can only store the data actively used for computations.
 3. Any volume that was **not accessed for 6 months can be purged without notification**.
+</Steps>
+
+## Kubernetes objects are not storage
+
+Everything you create through the Kubernetes API is kept in the cluster's own control-plane database. That includes ConfigMaps, Secrets, custom resources, and the spec, labels and annotations of every other object. Every namespace and every system component shares that database. When it grows, `kubectl`, scheduling, admission checks, Ingress and all controllers slow down or time out for everyone on the cluster. It is not storage, and it must never be used as storage.
+
+<Steps>
+1. Use a **ConfigMap** only for configuration: settings files, environment values, and short entrypoint or helper scripts. Such content is measured in kilobytes.
+2. Use a **Secret** only for credentials: passwords, tokens, API keys and certificates.
+3. Never put any of the following into a ConfigMap, a Secret, a custom resource, a label or annotation, or the `command`, `args` or `env` of a pod or Job:
+    - source code trees, code bundles, archives (`.tar`, `.zip`) or container build contexts;
+    - datasets, inputs, outputs, results, logs, caches, checkpoints or model weights;
+    - any file that has been encoded (for example in base64) or split into pieces to fit into objects.
+
+    Objects are capped at about 1 MiB. That cap is a hard limit, not an allowance.
+4. Do not create one object per Job, run or version (`my-code-0001`, `my-code-0002`, …). Update a single object in place. If a Job needs a ConfigMap of its own, delete the ConfigMap together with the Job. An `ownerReference` to the Job makes Kubernetes do this for you. Otherwise, objects stay behind after their Jobs are gone and keep piling up.
+5. Put code and data where they belong:
+    - **Code** belongs in a Git repository on [GitLab](/documentation/userdocs/development/gitlab/). Clone it when the pod starts (for example, in an init container), or build it into a container image with GitLab CI.
+    - **Data, results and build artifacts** belong on a [persistent volume](/documentation/userdocs/storage/intro/) or in [S3 object storage](/documentation/userdocs/storage/ceph-s3/).
 </Steps>
 
 [1]: https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/#specify-a-memory-request-and-a-memory-limit

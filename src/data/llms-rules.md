@@ -44,6 +44,9 @@ any example in the documentation linked below.
   (https://nrp.ai/documentation/userdocs/start/getting-started/)
 - Pods, Jobs and data MUST be deleted when no longer needed. Volumes not accessed for 6 months are purged without
   notice. (https://nrp.ai/documentation/userdocs/start/policies/#data-purging)
+- Code MUST come from a Git repository (NRP GitLab, cloned at pod start or in an init container) or be built into a
+  container image. Data, inputs, results and build artifacts MUST live on a PVC or in S3.
+  (https://nrp.ai/documentation/userdocs/start/policies/#kubernetes-objects-are-not-storage)
 - Managed LLM use MUST stay within 48,000 output tokens per minute per API token and model and within each model's
   concurrency limit; requests using at least 35% of the context length are limited to 1 concurrent request per user.
   Scripts MUST retry with increasing backoff. (https://nrp.ai/documentation/userdocs/ai/llm-managed/fair-use/)
@@ -68,6 +71,19 @@ any example in the documentation linked below.
   (https://nrp.ai/documentation/) (https://nrp.ai/documentation/userdocs/storage/purging/)
 - MUST NOT put secrets, credentials or unpublished data in Job specs; every cluster user can read them.
   (https://nrp.ai/documentation/userdocs/running/scheduling/)
+- MUST NOT use Kubernetes API objects as storage. Every object is stored in etcd, which all namespaces and the
+  cluster's control plane share. That covers ConfigMaps, Secrets, custom resources, Events, the labels and
+  annotations of any object, and the `command`, `args` and `env` of Pod, Job and Deployment templates. A large etcd
+  slows down or times out kubectl, scheduling, admission, Ingress and controllers for every user. ConfigMaps hold
+  configuration only (settings files, short scripts, kilobytes) and Secrets hold credentials only. Never put source
+  trees, code bundles, archives, build contexts, datasets, inputs, results, logs, caches, checkpoints or model weights
+  in them, and never encode or split files across objects to fit the ~1 MiB object limit. `kubectl apply` also keeps
+  a second full copy of each object in its `last-applied-configuration` annotation.
+  (https://nrp.ai/documentation/userdocs/start/policies/#kubernetes-objects-are-not-storage)
+- MUST NOT create a ConfigMap or Secret per Job, run or version (`name-0001`, `name-0002`, …). Update one object in
+  place. An object that one Job needs MUST have an `ownerReference` to that Job or be deleted with it; objects without
+  an owner stay behind after the Job is gone.
+  (https://nrp.ai/documentation/userdocs/start/policies/#kubernetes-objects-are-not-storage)
 - MUST NOT use `haproxy.org` Ingress annotations, or expose non-HTTP TCP ports without asking Nautilus Support.
   (https://nrp.ai/documentation/userdocs/running/ingress/)
 - SHOULD NOT set `max_tokens` for the managed LLMs. If a client requires it, use about 1/3–1/4 of the context window,
