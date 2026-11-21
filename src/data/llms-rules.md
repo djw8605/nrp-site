@@ -86,5 +86,13 @@ any example in the documentation linked below.
   (https://nrp.ai/documentation/userdocs/start/policies/#kubernetes-objects-are-not-storage)
 - MUST NOT use `haproxy.org` Ingress annotations, or expose non-HTTP TCP ports without asking Nautilus Support.
   (https://nrp.ai/documentation/userdocs/running/ingress/)
+- SHOULD NOT move more than a couple of megabytes in or out of pods or PVCs with `kubectl cp` or through
+  `kubectl exec` (`tar`, `cat`): both go through the Kubernetes API server, whose slow link every user shares. Larger
+  uploads and downloads, results included, SHOULD go through NRP S3. S3 keys belong to the user, so when a task will
+  move data, ask the user at setup for an access key and secret (https://nrp.ai/s3token/) and keep them in a Secret or
+  a local rclone or AWS CLI profile. Without keys, have the pod transfer directly to or from storage the user can
+  reach (rclone, curl, scp), and keep `kubectl cp` for small files.
+  (https://nrp.ai/documentation/userdocs/storage/move-data/)
+  (https://nrp.ai/documentation/userdocs/storage/ceph-s3/#access)
 - SHOULD NOT set `max_tokens` for the managed LLMs. If a client requires it, use about 1/3–1/4 of the context window,
   never the full context length. (https://nrp.ai/documentation/userdocs/ai/llm-managed/api-access/)
