@@ -146,6 +146,7 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
         label: 'AI/LLMs',
         collapsed: true,
         items: [
+          { label: 'Coding agents & NRP skills', link: 'documentation/userdocs/ai/coding-agents' },
           {
             label: 'NRP Managed LLM',
             collapsed: true,
