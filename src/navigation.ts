@@ -49,6 +49,12 @@ export const headerData = {
           text: 'Contact',
           href: getPermalink('/contact'),
         },
+        // The prp-l row is the last on /contact, below four other channels, and
+        // people could not find it there. This jumps to it.
+        {
+          text: 'Mailing list',
+          href: `${getPermalink('/contact')}#mailing-list`,
+        },
         {
           text: 'Partners',
           href: getPermalink('/partners'),

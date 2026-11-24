@@ -194,7 +194,13 @@ const shotClass = 'mt-4 w-full rounded-md border border-hairline';
         </dd>
       </div>
 
-      <div class={`border-t border-hairline ${rowClass}`}>
+      {
+        /* The Community menu links straight here (src/navigation.ts), so the row
+          carries an id and clears the sticky header the way WidgetWrapper does.
+          The copy asks for an institutional address and a reason because blank
+          requests from free-mail accounts are what the list owner can't vet. */
+      }
+      <div id="mailing-list" class={`scroll-mt-24 border-t border-hairline ${rowClass}`}>
         <dt class={dtClass}>
           <Icon name="tabler:bell" class={dtIconClass} aria-hidden="true" />
           Mailing list
@@ -202,8 +208,8 @@ const shotClass = 'mt-4 w-full rounded-md border border-hairline';
         <dd class="min-w-0">
           <p class="text-muted">
             Recordings from the weekly NRP community meeting and other announcements, sent to the
-            <code class="font-mono text-sm">prp-l</code> list. Send a blank email to ask the list owner to add you — no Google
-            account needed.
+            <code class="font-mono text-sm">prp-l</code> list. To join, send an email from your campus, company, or institution
+            account with a sentence on why you want to subscribe.
           </p>
           <p class="mt-3">
             <a class="link-quiet text-sm" href={MAILING_LIST}>Request to join&nbsp;→</a>
