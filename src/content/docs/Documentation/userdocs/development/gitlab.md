@@ -41,9 +41,10 @@ build-and-push-job:
   stage: build-and-push
   variables:
     GODEBUG: 'http2client=0'
+    FF_KANIKO_RESUME_BLOB_DOWNLOADS: 'true'
   script:
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-    - /kaniko/executor --cache=true --push-retry=10 --image-fs-extract-retry=10 --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/Dockerfile --destination $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA --destination $CI_REGISTRY_IMAGE:latest
+    - /kaniko/executor --cache=true --push-retry=10 --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/Dockerfile --destination $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA --destination $CI_REGISTRY_IMAGE:latest
 ```
 
 The above Kaniko builder [has severe speed problems pushing to GitLab](https://gitlab.com/gitlab-org/gitlab/-/issues/241996#note_1524123148), which is resolved by setting the environment variable `GODEBUG="http2client=0"`.
@@ -58,7 +59,7 @@ Each job on the shared runners runs in its own virtual machine. By default it ge
 
 Image builds are the usual reason to raise them. Kaniko writes every layer to the pod's disk, and a build that unpacks a large archive holds it several times at once. A build that goes over its ephemeral-storage limit is evicted with `Container build exceeded its local ephemeral storage limit`, and one that runs out of memory ends with exit code 137. Set the request and the limit of ephemeral storage to the same value, so that the job is placed on a node with that much disk (see [Adjust ephemeral-size to your data volume](/documentation/userdocs/running/io-jobs/#adjust-ephemeral-size-to-your-data-volume-otherwise-pod-can-be-killed-by-kubernetes)), and ask for what the build uses, because the nodes' disks are shared.
 
-`--compressed-caching=false` keeps large builds within their memory: Kaniko no longer holds each compressed layer in memory, at the cost of compressing it again from disk. `--image-fs-extract-retry=10` downloads and unpacks the base image again when the connection drops while it arrives, which otherwise ends the build with `failed to get filesystem from image: unexpected EOF`. Kaniko v1.29 stores the base image on the pod's disk before building (`shared-base:` lines in the build log), so count its compressed size in the ephemeral storage the job asks for.
+`--compressed-caching=false` keeps large builds within their memory: Kaniko no longer holds each compressed layer in memory, at the cost of compressing it again from disk. `FF_KANIKO_RESUME_BLOB_DOWNLOADS`, set in the template above, continues a base-image layer download where a dropped connection cut it; without it the build ends with `failed to get filesystem from image: unexpected EOF`.
 
 The below example is the variant for using Docker (as there is only one dedicated build server available, only use when image compatibility with the Docker builder is an important priority):
 
