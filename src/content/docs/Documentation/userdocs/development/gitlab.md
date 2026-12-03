@@ -1,6 +1,6 @@
 ---
 title: Building in Gitlab
-description: "Build container images with CI pipelines on the platform GitLab instance."
+description: 'Build container images with CI pipelines on the platform GitLab instance.'
 ---
 
 To learn how to use containers and :fontawesome-brands-docker:Docker on your local machine, refer to our [tutorial section](/documentation/userdocs/tutorial/docker/).
@@ -29,7 +29,44 @@ To fully unleash the GitLab powers, introduce yourself to [Continuous Integratio
 
 1. Create the `.gitlab-ci.yml` file in your project, see [Quick start guide][quickstart]. The runners are already configured.  
    There's a list of CI templates available for most common languages.
-1. If you need to build your Dockerfile and create a container from it, adjust this `.gitlab-ci.yml` template (remove `--cache=true` if you don't need layer caching):
+1. If you need to build your Dockerfile and create a container from it, use the template in [Build a container image](#build-a-container-image).
+1. Go to `Build -> Jobs` tab to see in amazement your job running and image being uploaded to your registry.
+1. From the `Deploy -> Container Registry` tab get the URL of your image to be included in your pod definition:
+
+```yaml
+spec:
+  containers:
+    - name: my-container
+      image: gitlab-registry.nrp-nautilus.io/<your_group>/<your_project>:<optional_tag>
+```
+
+If the project is private, let your pods pull the image with a deploy token: see [Private Repos](/documentation/userdocs/development/private-repos/).
+
+## Build a container image
+
+To build the `Dockerfile` at the top of your repository and push the image to your project's registry, send the job to the Docker runner with `tags: [docker]` and use plain `docker build`, as you would on your own machine:
+
+```yaml
+build-image:
+  tags: [docker]
+  image: docker:28-cli
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
+    - docker push --all-tags "$CI_REGISTRY_IMAGE"
+```
+
+Every CI job runs in its own virtual machine. On the Docker runner that machine also runs a Docker daemon next to your job, and `DOCKER_HOST` already points at it, so the job needs no `services:` entry. Don't add `docker:dind` as a service yourself: that second daemon can't start, because the runner's daemon already holds its port, but the 48Gi of memory it asks for is still set aside for your job.
+
+The Docker daemon gets 8 CPUs and 48Gi of memory, and keeps images and build layers in that memory, so a build can hold about 24G of them at once. The job's own container, where `script:` runs, gets 4 CPUs and 4Gi. A job can't change these sizes.
+
+The Docker runner runs three jobs at a time for the whole GitLab instance, so at busy times a job waits in `pending` before it starts. If many people build at once, for example a class before a deadline, or a build needs more than the sizes above, build with [Kaniko](#build-without-docker-kaniko) on the default runner instead.
+
+[More advanced example][portal_example]
+
+## Build without Docker: Kaniko
+
+Jobs without a tag run on the default runner. It has no Docker daemon and isn't privileged, but [Kaniko](https://github.com/osscontainertools/kaniko) builds a `Dockerfile` there, and those jobs don't wait for the Docker runner's three slots. Adjust this `.gitlab-ci.yml` template (remove `--cache=true` if you don't need layer caching):
 
 ```yaml
 image: ghcr.io/osscontainertools/kaniko:debug
@@ -49,7 +86,7 @@ build-and-push-job:
 
 The above Kaniko builder [has severe speed problems pushing to GitLab](https://gitlab.com/gitlab-org/gitlab/-/issues/241996#note_1524123148), which is resolved by setting the environment variable `GODEBUG="http2client=0"`.
 
-Each job on the shared runners runs in its own virtual machine. By default it gets 4 CPUs, 8Gi of memory and 50Gi of ephemeral storage. A job that needs more asks for it in its `variables`, up to the runner's caps:
+Each job on the default runner runs in its own virtual machine. By default it gets 4 CPUs, 8Gi of memory and 50Gi of ephemeral storage. A job that needs more asks for it in its `variables`, up to the runner's caps:
 
 | Variable                                                                      | Default   | Cap    |
 | ----------------------------------------------------------------------------- | --------- | ------ |
@@ -61,41 +98,6 @@ Image builds are the usual reason to raise them. Kaniko writes every layer to th
 
 `--compressed-caching=false` keeps large builds within their memory: Kaniko no longer holds each compressed layer in memory, at the cost of compressing it again from disk. `FF_KANIKO_RESUME_BLOB_DOWNLOADS`, set in the template above, continues a base-image layer download where a dropped connection cut it; without it the build ends with `failed to get filesystem from image: unexpected EOF`.
 
-The below example is the variant for using Docker (as there is only one dedicated build server available, only use when image compatibility with the Docker builder is an important priority):
-
-```yaml
-image: docker:dind
-
-default:
-  tags:
-    - docker
-  before_script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker buildx create --driver docker-container --bootstrap --use
-
-stages:
-  - build-and-push
-
-build-and-push-job:
-  stage: build-and-push
-  script:
-    - cd $CI_PROJECT_DIR && docker buildx build -f Dockerfile --push --provenance=false --platform linux/amd64 -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE:latest .
-```
-
-[More advanced example][portal_example]
-
-1. Go to `Build -> Jobs` tab to see in amazement your job running and image being uploaded to your registry.
-1. From the `Deploy -> Container Registry` tab get the URL of your image to be included in your pod definition:
-
-```yaml
-spec:
-  containers:
-    - name: my-container
-      image: gitlab-registry.nrp-nautilus.io/<your_group>/<your_project>:<optional_tag>
-```
-
-If the project is private, let your pods pull the image with a deploy token: see [Private Repos](/documentation/userdocs/development/private-repos/).
-
 ## Deploy from CI/CD to your namespace
 
 To let CI/CD jobs deploy to your namespace, for example to roll out each new image, connect the
@@ -103,32 +105,21 @@ To let CI/CD jobs deploy to your namespace, for example to roll out each new ima
 
 ## Multiarch builds
 
-Nautilus has several ARM64 nodes, which require a specifically build images to run on.
+Nautilus has several ARM64 nodes, which can only run images built for ARM64.
 
-Refer to [Creating Multi-arch Container Manifests Using Kaniko and Manifest-tool](https://github.com/osscontainertools/kaniko/blob/main/README.md#creating-multi-arch-container-manifests-using-kaniko-and-manifest-tool) to create multiarch builds in Kaniko.
-
-Docker can build images for multiple architectures and automatically create a manifest which will allow using the same image path on different architectures, provided by the buildx tool.
-
-Here's the example of such CI definition:
+On the Docker runner, `docker buildx` builds the image for several architectures in one job and pushes them under one name, so the same image path works on both kinds of node. It runs the ARM64 steps under emulation, so they take longer than the AMD64 ones:
 
 ```yaml
-image: docker:dind
-
-default:
-  tags:
-    - docker
-  before_script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker buildx create --driver docker-container --bootstrap --use
-
-stages:
-  - build-and-push
-
-build-and-push-job:
-  stage: build-and-push
+build-image:
+  tags: [docker]
+  image: docker:28-cli
   script:
-    - cd $CI_PROJECT_DIR && docker buildx build -f Dockerfile --push --provenance=false --platform linux/amd64,linux/arm64 -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE:latest .
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker buildx create --driver docker-container --bootstrap --use
+    - docker buildx build --push --provenance=false --platform linux/amd64,linux/arm64 -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
 ```
+
+Use the Docker runner for these. Kaniko can't build ARM64 images here: the CI jobs run on AMD64 nodes without emulation, so the first `RUN` step of an ARM64 build fails with `exec format error`.
 
 ## Build better containers
 
