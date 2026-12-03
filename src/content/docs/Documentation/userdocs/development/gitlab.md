@@ -119,7 +119,7 @@ build-image:
     - docker buildx build --push --provenance=false --platform linux/amd64,linux/arm64 -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
 ```
 
-With Kaniko, see [Creating Multi-arch Container Manifests Using Kaniko and Manifest-tool](https://github.com/osscontainertools/kaniko/blob/main/README.md#creating-multi-arch-container-manifests-using-kaniko-and-manifest-tool).
+Use the Docker runner for these. Kaniko can't build ARM64 images here: the CI jobs run on AMD64 nodes without emulation, so the first `RUN` step of an ARM64 build fails with `exec format error`.
 
 ## Build better containers
 
