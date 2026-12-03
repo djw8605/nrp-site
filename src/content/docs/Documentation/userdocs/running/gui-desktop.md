@@ -479,7 +479,7 @@ It is **STRONGLY** recommended that you update the container tags frequently or 
 
 You can import either `https://github.com/selkies-project/docker-selkies-glx-desktop.git` or `https://github.com/selkies-project/docker-selkies-egl-desktop.git` by importing with **Repo by URL** from <https://gitlab.nrp-nautilus.io/projects/new#import_project>.
 
-Refer to [Building in GitLab](/documentation/userdocs/development/gitlab) on how you can change and build your own customized container. The containers are built on Ubuntu 26.04 only; `--build-arg="BASE_IMAGE=<image>"` after `/kaniko/executor` in the example `.gitlab-ci.yml` file names the Ubuntu 26.04 Selkies base container they build on.
+Refer to [Building in GitLab](/documentation/userdocs/development/gitlab) on how you can change and build your own customized container. The containers are built on Ubuntu 26.04 only; `--build-arg="BASE_IMAGE=<image>"` on the build command in the example `.gitlab-ci.yml` file (`docker build` or `/kaniko/executor`) names the Ubuntu 26.04 Selkies base container they build on.
 
 **If you want to change the `Dockerfile`, you are recommended to use the original container as a base container and only replace the entrypoint scripts and the [s6](https://skarnet.org/software/s6/) service files under `/etc/service/`. This will keep you up to date with the latest updates. Use persistent container tags (such as `26.04-20260101010101`) to preserve a specific container build.**
 
