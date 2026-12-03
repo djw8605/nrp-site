@@ -3,15 +3,17 @@ title: Building in Gitlab
 description: 'Build container images with CI pipelines on the platform GitLab instance.'
 ---
 
-To learn how to use containers and :fontawesome-brands-docker:Docker on your local machine, refer to our [tutorial section](/documentation/userdocs/tutorial/docker/).
+To learn how to use containers and Docker on your local machine, refer to our [tutorial section](/documentation/userdocs/tutorial/docker/).
 
-We use our own installation of [:fontawesome-brands-gitlab:GitLab][1] for Source Code Management, [Continuous Integration automation][3],
+We use our own installation of [GitLab][1] for Source Code Management, [Continuous Integration automation][3],
 containers registry and other development lifecycle tasks. It fully uses Nautilus Cluster resources, which provides our users plenty of storage and fast builds.
 All data from our GitLab except container images are backed up nightly to Google storage, which means there's almost zero chance that you might lose your code in our repository.
 
 ## Step 1: Create a Git repo
 
-1. To use our GitLab installation, register at [https://gitlab.nrp-nautilus.io][4]
+1. Open [https://gitlab.nrp-nautilus.io][4], click **Authentik**, and log in the same way as on the [NRP portal](https://nrp.ai). GitLab creates your account the first time.
+   - You need to be in an NRP namespace or group first. If you aren't, you get a "Permission denied" page: see [Getting access](/documentation/userdocs/start/getting-started/).
+   - If you already have a GitLab account, keep signing in the way you do now.
 1. Use GitLab for storing your code like any git repository. Here's [GitLab basics guide][5].
 1. [Create a new project][project] in your GitLab account
 

@@ -16,7 +16,7 @@ In order to complete this tutorial, you should have the following:
 
 1. An account on [Docker Hub](https://hub.docker.com/signup).
 2. [Docker Desktop](https://www.docker.com/get-started/) installed on your local machine.
-3. An account on [Nautilus GitLab repository](https://gitlab.nrp-nautilus.io/users/sign_up).
+3. An account on the [Nautilus GitLab](/documentation/userdocs/development/gitlab/#step-1-create-a-git-repo).
 4. You should be familiar with the concept of software container images, Kubernetes and have completed the basic Kubernetes tutorials.
 
 ## Finding container images and building your own
@@ -25,7 +25,7 @@ Multiple pre-built publicly available container images already exist on [Docker 
 
 If there's an image that you want to use, but also need a couple more libraries added to it, you can extend the image by building your own based on remote one.
 
-First, create an account in our [GitLab](https://gitlab.nrp-nautilus.io) instance to simplify building and storing the containers.
+First, [sign in to our GitLab](/documentation/userdocs/development/gitlab/#step-1-create-a-git-repo) to simplify building and storing the containers. Your account is created the first time you sign in with Authentik.
 
 ## Extending an existing image
 
