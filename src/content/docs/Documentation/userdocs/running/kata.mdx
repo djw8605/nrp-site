@@ -1,0 +1,72 @@
+---
+title: Run workloads in Kata containers (experimental)
+description: 'Run a pod inside its own lightweight virtual machine for stronger isolation, with or without GPUs.'
+---
+
+[Kata Containers](https://katacontainers.io) runs each pod inside its own lightweight virtual machine instead of
+directly on the node's shared kernel. Your containers still behave like ordinary Kubernetes containers, but:
+
+- **Stronger isolation.** The pod gets its own guest kernel, so a kernel bug or container escape stays inside the
+  VM instead of reaching the node or other users' pods.
+- **No change to your images.** The same container images and commands work; only the runtime underneath changes.
+- **Whole GPUs passed through.** GPU pods get physical GPUs attached directly to their VM.
+
+To use Kata, set `runtimeClassName` in the pod spec. For a Job or Deployment, put it in the pod template
+(`spec.template.spec`).
+
+:::caution
+We are doing a rolling upgrade to the GPU nodes. If your desired GPU nodes are not converted to support Kata mode, use
+the regular configuration as before, or consult with cluster admins.
+:::
+
+## CPU-only pods
+
+```yaml
+spec:
+  runtimeClassName: kata
+```
+
+## GPU pods
+
+```yaml
+spec:
+  runtimeClassName: kata-qemu-nvidia-gpu-runtime-rs
+  containers:
+    - resources:
+        requests:
+          nvidia.com/pgpu: 1
+        limits:
+          nvidia.com/pgpu: 1
+```
+
+Replace `1` in both `requests` and `limits` with the desired number of GPUs. Kata GPU pods request
+`nvidia.com/pgpu`, not the `nvidia.com/gpu` resource that regular [GPU pods](/documentation/userdocs/running/gpu-pods/)
+use.
+
+## GPU pods requesting special GPU models
+
+Besides the above configuration, use node selector to select desired GPU models, e.g.:
+
+```yaml
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: nautilus.io/gpu.product
+            operator: In
+            values:
+            - NVIDIA-A100-SXM4-80GB
+```
+
+This is the list of GPU models that are available to run in Kata mode, and we'll update the list as the rolling upgrade is going:
+
+```text
+NVIDIA-GeForce-RTX-3090
+NVIDIA-A100-SXM4-80GB
+NVIDIA-L40S
+NVIDIA-GeForce-RTX-4090
+NVIDIA-RTX-A6000
+NVIDIA-GeForce-RTX-2080-Ti
+```

@@ -59,6 +59,7 @@ export const docsSidebar: NonNullable<StarlightUserConfig['sidebar']> = [
               { label: 'Monitoring', link: 'documentation/userdocs/running/monitoring' },
               { label: 'Running batch jobs', link: 'documentation/userdocs/running/jobs' },
               { label: 'Running CPU only jobs', link: 'documentation/userdocs/running/cpu-only' },
+              { label: 'Kata containers', link: 'documentation/userdocs/running/kata' },
             ],
           },
           {
