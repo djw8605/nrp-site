@@ -21,7 +21,7 @@ toolCallingDocsUrl: https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash
 sortOrder: 80
 summary: DeepSeek V4.1 Flash — the catalog's highest Artificial Analysis Intelligence Index, image input, and a full million-token context window.
 strengths:
-  - Highest Artificial Analysis Intelligence Index in the catalog (45.1)
+  - Highest Artificial Analysis Intelligence Index in the catalog (32.4)
   - 1M context — the largest window in the catalog, shared with glm-5 and minimax — for whole-codebase and long-document work
   - Image input alongside that context — screenshots, figures, and scanned pages
   - Only 16B of 552B parameters active per token, so decoding stays fast for the model's size

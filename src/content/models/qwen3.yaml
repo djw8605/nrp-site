@@ -22,7 +22,7 @@ toolCallingDocsUrl: https://recipes.vllm.ai/Qwen/Qwen3.8-Flash-Next
 sortOrder: 10
 summary: Flagship frontier multimodal MoE — a Qwen4-architecture preview, with image and video input and a million-token context window.
 strengths:
-  - Terminal-Bench 4.0 of 25.3%, level with minimax (25.8%) on a quarter of its active parameters
+  - Terminal-Bench 4.1 of 24.2%, close to minimax (25.8%) on about a quarter of its active parameters
   - Multimodal (image + video) alongside text
   - 1M context (262K native, YaRN-extended) for whole-repo and long-document work
   - Only 6B of 180B parameters active per token, so throughput stays high for a frontier model

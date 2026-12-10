@@ -23,19 +23,27 @@
  * this is a small quotation of published figures with attribution, kept in sync by
  * hand.
  *
- * Every number below was re-read on 2026-10-26 from a single AA snapshot (index
- * v4.3.2), taking the unrounded values embedded in the per-model pages and
- * rounding them to one decimal. The index values are unchanged from the
- * 2026-10-24 read. On 2026-09-11 AA had rebaselined the index (glm-5.3 59.5 ->
- * 44.9, gpt-oss-120b 24.1 -> 12.3, not a constant factor). Refresh the whole table
- * from one snapshot or not at all: mixing index generations across rows makes the
- * chart compare two different metrics.
+ * Every number below was re-read on 2026-12-10 from a single AA snapshot (index
+ * v5.0.2), taking the unrounded values embedded in the per-model pages and
+ * rounding them to one decimal. On 2026-10-27, the day after the previous read,
+ * AA replaced Intelligence Index v4 with v5: nine new component evaluations in
+ * four equally weighted categories, on a harder scale (deepseek-v4-1-flash-1017
+ * 45.1 -> 32.4, minimax-m3-1-flash 42.7 -> 29.1, gpt-oss-120b 11.6 -> 3.8, not a
+ * constant factor). Refresh the whole table from one snapshot or not at all:
+ * mixing index generations across rows makes the chart compare two different
+ * metrics.
  *
- * The coding chart was Terminal-Bench v2.1 until 2026-10-26. AA now tags v2.1
- * "Legacy" and no longer runs it on new releases (deepseek-v4-1-flash-1017 and
- * minimax-m3-1-flash never got a score); Terminal-Bench 4.0 is the version inside
- * index v4.3.2. The two are not comparable — 4.0 is far harder (glm-5.3 83.9% on
- * v2.1, 41.9% on 4.0) — so do not mix them across rows either.
+ * v5 publishes no "estimated" index. A model AA has not run on every component
+ * gets no index at all (gemma-4-12b today), so it is `null` and drops out of that
+ * chart. `intelligenceIndexEstimated` stays in the type for the chart's sake, but
+ * no row sets it.
+ *
+ * The coding chart was Terminal-Bench v2.1 until 2026-10-26 and Terminal-Bench
+ * 4.0 until 2026-12-10. Index v5.0.2 swapped 4.0 for Terminal-Bench 4.1 — the
+ * same 66 tasks, scored with updated verifiers — so 4.1 is the version inside the
+ * index now. Scores moved by up to a point between the two (glm-5.3 41.9% -> 40.9%),
+ * so do not mix them across rows either, and v2.1 (glm-5.3 83.9%) is not
+ * comparable to either.
  */
 
 import type { CreatorKey } from './model-creators';
@@ -64,7 +72,7 @@ export interface ModelBenchmark {
   creator: CreatorKey;
   /** Artificial Analysis Intelligence Index, 0-100. */
   intelligenceIndex: number | null;
-  /** Terminal-Bench 4.0, % of tasks resolved. */
+  /** Terminal-Bench 4.1, % of tasks resolved. */
   terminalBench: number | null;
   /**
    * AA flags the Intelligence Index as estimated when it could not run every
@@ -79,7 +87,7 @@ export const BENCHMARK_SOURCE = {
   /** Per-model pages live at `${modelUrlBase}/${aaSlug}`. */
   modelUrlBase: 'https://artificialanalysis.ai/models',
   /** Date the figures below were last read off AA. */
-  retrieved: '2026-10-26',
+  retrieved: '2026-12-10',
 } as const;
 
 export const BENCHMARK_METRICS: BenchmarkMetric[] = [
@@ -87,8 +95,8 @@ export const BENCHMARK_METRICS: BenchmarkMetric[] = [
     label: 'Intelligence',
     subtitle: 'Artificial Analysis Intelligence Index · Higher is better',
     note:
-      'A composite of ten evaluations spanning reasoning, knowledge, instruction ' +
-      'following, long context, and agentic tool use — AA’s single headline number ' +
+      'A composite of nine evaluations in four equally weighted categories — knowledge ' +
+      'work, coding, science, and general knowledge — and AA’s single headline number ' +
       'for general capability.',
     key: 'intelligenceIndex',
     unit: '',
@@ -96,22 +104,23 @@ export const BENCHMARK_METRICS: BenchmarkMetric[] = [
   },
   {
     label: 'Coding',
-    subtitle: 'Terminal-Bench 4.0 · % of tasks resolved · Higher is better',
+    subtitle: 'Terminal-Bench 4.1 · % of tasks resolved · Higher is better',
     note:
       'Agentic coding: the model is dropped into a terminal and has to finish a real ' +
-      'task end to end, across software, machine learning, science, operations, and ' +
-      'security. It is the agentic-coding component of the Intelligence Index and the ' +
-      'closest published proxy for “how well does this model drive a coding agent”. ' +
+      'task end to end, across software, machine learning, science, operations, ' +
+      'security, hardware, and media. It is the agentic-coding component of the ' +
+      'Intelligence Index and the closest published proxy for “how well does this ' +
+      'model drive a coding agent”. ' +
       'It is hard enough that the smaller models resolve few or none of its tasks.',
     key: 'terminalBench',
     unit: '%',
-    sourceUrl: 'https://artificialanalysis.ai/evaluations/terminalbench-4-0',
+    sourceUrl: 'https://artificialanalysis.ai/evaluations/terminalbench-4-1',
   },
 ];
 
 /**
- * Sorted by Intelligence Index descending, purely for readability of this file —
- * the chart sorts per metric.
+ * Sorted by Intelligence Index descending (no index last), purely for readability
+ * of this file — the chart sorts per metric.
  *
  * `qwen3-embedding` is deliberately absent: it is an embedding model, not a chat
  * model, and no chat benchmark applies to it.
@@ -119,26 +128,26 @@ export const BENCHMARK_METRICS: BenchmarkMetric[] = [
 export const MODEL_BENCHMARKS: ModelBenchmark[] = [
   {
     modelId: 'deepseek-v4-flash',
-    aaVariant: 'DeepSeek V4.1 Flash 1017 (max)',
+    aaVariant: 'DeepSeek V4.1 Flash 1017 (Max)',
     aaSlug: 'deepseek-v4-1-flash-1017',
     creator: 'deepseek',
-    intelligenceIndex: 45.1,
-    terminalBench: 33.8,
+    intelligenceIndex: 32.4,
+    terminalBench: 32.3,
   },
   {
     modelId: 'glm-5',
-    aaVariant: 'GLM-5.3 (max)',
+    aaVariant: 'GLM-5.3 (Max)',
     aaSlug: 'glm-5-3',
     creator: 'zai',
-    intelligenceIndex: 44.8,
-    terminalBench: 41.9,
+    intelligenceIndex: 31.6,
+    terminalBench: 40.9,
   },
   {
     modelId: 'minimax',
     aaVariant: 'MiniMax-M3.1-Flash',
     aaSlug: 'minimax-m3-1-flash',
     creator: 'minimax',
-    intelligenceIndex: 42.7,
+    intelligenceIndex: 29.1,
     terminalBench: 25.8,
   },
   {
@@ -146,42 +155,41 @@ export const MODEL_BENCHMARKS: ModelBenchmark[] = [
     aaVariant: 'Qwen3.8-Flash-Next',
     aaSlug: 'qwen3-8-flash-next',
     creator: 'alibaba',
-    intelligenceIndex: 39.8,
-    terminalBench: 25.3,
+    intelligenceIndex: 28.5,
+    terminalBench: 24.2,
   },
   {
     modelId: 'qwen3-small',
-    aaVariant: 'Qwen3.8 27B (xhigh)',
+    aaVariant: 'Qwen3.8 27B (Xhigh)',
     aaSlug: 'qwen3-8-27b',
     creator: 'alibaba',
-    intelligenceIndex: 33.7,
+    intelligenceIndex: 20.1,
     terminalBench: 5.6,
   },
   {
     modelId: 'gemma',
-    aaVariant: 'Gemma 4 31B',
+    aaVariant: 'Gemma 4 31B (Reasoning)',
     aaSlug: 'gemma-4-31b',
     creator: 'google',
-    intelligenceIndex: 14.7,
+    intelligenceIndex: 4.4,
     terminalBench: 0,
   },
   {
-    // AA has not run Terminal-Bench 4.0 on this model, so it is absent from that
-    // chart (and its index is estimated, below).
-    modelId: 'gemma-small',
-    aaVariant: 'Gemma 4 12B',
-    aaSlug: 'gemma-4-12b',
-    creator: 'google',
-    intelligenceIndex: 14.2,
-    intelligenceIndexEstimated: true,
-    terminalBench: null,
-  },
-  {
     modelId: 'gpt-oss',
-    aaVariant: 'gpt-oss-120b (high)',
+    aaVariant: 'gpt-oss-120b (High)',
     aaSlug: 'gpt-oss-120b',
     creator: 'openai',
-    intelligenceIndex: 11.6,
+    intelligenceIndex: 3.8,
+    terminalBench: 0,
+  },
+  {
+    // AA publishes no Intelligence Index v5 for this model, so it is absent from
+    // that chart. It does have a Terminal-Bench 4.1 score.
+    modelId: 'gemma-small',
+    aaVariant: 'Gemma 4 12B (Reasoning)',
+    aaSlug: 'gemma-4-12b',
+    creator: 'google',
+    intelligenceIndex: null,
     terminalBench: 0,
   },
 ];

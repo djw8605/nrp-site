@@ -23,7 +23,7 @@ sortOrder: 20
 summary: Compact Qwen3.8 — multimodal, agentic, low-latency.
 strengths:
   - Multimodal (image + video) at a fraction of qwen3's GPU cost
-  - Strong for its size — Artificial Analysis Intelligence Index of 33.7, almost triple the 120B gpt-oss (11.6) and more than double gemma (14.7) at a similar size
+  - Strong for its size — Artificial Analysis Intelligence Index of 20.1, more than five times the 120B gpt-oss (3.8) and more than four times gemma (4.4) at a similar size
   - 1M context (262K native, YaRN-extended) for whole-repo or long-doc work
   - Reasoning depth is tunable per request with reasoning_effort (low, medium, xhigh)
   - Thinking from earlier turns is preserved by default, which keeps agents consistent and improves prefix-cache reuse
@@ -31,7 +31,7 @@ weaknesses:
   - Reasoning is on at xhigh by default — the most expensive setting; lower reasoning_effort or disable thinking for simple queries
   - Preserved thinking grows the prompt over a long conversation; pass preserve_thinking false to keep only the latest turn's reasoning
   - Lower throughput compared to the model size (dense model)
-  - Lower ceiling than qwen3 on the hardest tasks — 5.6% on Terminal-Bench 4.0, against qwen3's 25.3%
+  - Lower ceiling than qwen3 on the hardest tasks — 5.6% on Terminal-Bench 4.1, against qwen3's 24.2%
 bestFor:
   - Latency-sensitive multimodal tasks
   - Agentic coding and tool use
