@@ -158,14 +158,6 @@ export const MODEL_BENCHMARKS: ModelBenchmark[] = [
     terminalBench: 5.6,
   },
   {
-    modelId: 'kimi',
-    aaVariant: 'Kimi K2.7 Code',
-    aaSlug: 'kimi-k2-7-code',
-    creator: 'moonshot',
-    intelligenceIndex: 25.8,
-    terminalBench: 1.0,
-  },
-  {
     modelId: 'gemma',
     aaVariant: 'Gemma 4 31B',
     aaSlug: 'gemma-4-31b',

@@ -23,7 +23,7 @@ sortOrder: 20
 summary: Compact Qwen3.8 — multimodal, agentic, low-latency.
 strengths:
   - Multimodal (image + video) at a fraction of qwen3's GPU cost
-  - Strong for its size — Artificial Analysis Intelligence Index of 33.7, ahead of the 1T-parameter kimi (25.8) and more than double gemma (14.7) at a similar size
+  - Strong for its size — Artificial Analysis Intelligence Index of 33.7, almost triple the 120B gpt-oss (11.6) and more than double gemma (14.7) at a similar size
   - 1M context (262K native, YaRN-extended) for whole-repo or long-doc work
   - Reasoning depth is tunable per request with reasoning_effort (low, medium, xhigh)
   - Thinking from earlier turns is preserved by default, which keeps agents consistent and improves prefix-cache reuse

@@ -5,7 +5,7 @@
  *
  * One monochrome 24×24 path per creator, inlined rather than pulled through
  * `astro-icon` so the docs page carries no new dependency and no build-time icon
- * resolution for seven glyphs. Paths come from Simple Icons (CC0 1.0) and theSVG
+ * resolution for six glyphs. Paths come from Simple Icons (CC0 1.0) and theSVG
  * (MIT); each entry records which. The logos are third-party trademarks used
  * nominatively — to identify whose model a bar belongs to — and nothing here
  * implies endorsement. Where a creator ships several families, the mark is the one
@@ -14,9 +14,9 @@
  * ## Colours
  *
  * `brandColor` is the creator's own colour, as Artificial Analysis paints it on
- * their leaderboard. It is provenance, not what we draw: three of the seven
- * (Z.ai, Moonshot, DeepSeek) sit within 10° of each other in OKLCH hue, and four
- * are too light to carry a white label. `color` keeps each brand's hue and
+ * their leaderboard. It is provenance, not what we draw: two of the six (Z.ai,
+ * DeepSeek) sit within 10° of each other in OKLCH hue, and four are too light to
+ * carry a white label. `color` keeps each brand's hue and
  * resolves it into a fill that works here:
  *
  *   - Luminance is pinned into 0.128–0.183, the window where a white label clears
@@ -25,7 +25,7 @@
  *   - Chroma is the most each hue supports at that lightness, so orange still
  *     reads orange.
  *   - Hues that collided were pulled apart: Z.ai 257° → 200° (teal) and DeepSeek
- *     266° → 300° (violet), leaving Moonshot on the true blue all three started on.
+ *     266° → 300° (violet), off the true blue both started on.
  *   - OpenAI's brand is a near-black that measures 1.08:1 against the dark canvas —
  *     invisible there. It becomes the palette's cool neutral instead: enough chroma
  *     to read as a chosen colour rather than a missing one.
@@ -38,7 +38,6 @@
  *   | Google      | `#008031` | 5.06:1 | 5.06:1  | 3.50:1     |
  *   | OpenAI      | `#66728a` | 4.86:1 | 4.86:1  | 3.65:1     |
  *   | Z.ai        | `#017b80` | 5.06:1 | 5.06:1  | 3.50:1     |
- *   | Moonshot AI | `#0067df` | 5.26:1 | 5.26:1  | 3.37:1     |
  *   | DeepSeek    | `#824dc8` | 5.47:1 | 5.47:1  | 3.24:1     |
  *   | MiniMax     | `#ce0052` | 5.60:1 | 5.60:1  | 3.17:1     |
  *
@@ -60,7 +59,7 @@ export interface Creator {
 }
 
 /** Key into `CREATORS`; a typo is a build error rather than a bar that vanishes. */
-export type CreatorKey = 'alibaba' | 'google' | 'openai' | 'zai' | 'moonshot' | 'deepseek' | 'minimax';
+export type CreatorKey = 'alibaba' | 'google' | 'openai' | 'zai' | 'deepseek' | 'minimax';
 
 export const CREATORS: Record<CreatorKey, Creator> = {
   alibaba: {
@@ -102,16 +101,6 @@ export const CREATORS: Record<CreatorKey, Creator> = {
     mark: {
       d: 'M9.917 2c4.906 0 10.178 3.947 8.93 10.58c-.014.07-.037.14-.057.21l-.003-.277c-.083-3-1.534-8.934-8.87-8.934c-3.393 0-8.137 3.054-7.93 8.158c-.04 4.778 3.555 8.4 7.95 8.332l.073-.001c1.2-.033 2.763-.429 3.1-1.657c.063-.031.26.534.268.598q.072.384.192.34c.981-.348 2.286-1.222 1.952-2.38c-.176-.61-1.775-.147-1.921-.347c.418-.979 2.234-.926 3.153-.716c.443.102.657.38 1.012.442c.29.052.981-.2.96.242c-1.5 3.042-4.893 5.41-8.808 5.41C3.654 22 0 16.574 0 11.737C0 5.947 4.959 2 9.917 2M9.9 5.3c.484 0 1.125.225 1.38.585c3.669.145 4.313 2.686 4.694 5.444q.382 2.757.182 1.387l.083.59c.068.448.554.737.982.516q.217-.112.328-.47a.2.2 0 0 1 .258-.13l.625.22a.2.2 0 0 1 .124.238a2.2 2.2 0 0 1-.51.92c-.878.917-2.757.664-3.08-.62c-.14-.554-.055-.626-.345-1.242c-.292-.621-1.238-.709-1.69-.295c-.345.315-.407.805-.406 1.282L12.6 15.9a.9.9 0 0 1-.9.9h-1.4a.9.9 0 0 1-.9-.9v-.65a1.15 1.15 0 1 0-2.3 0v.65a.9.9 0 0 1-.9.9H4.8a.9.9 0 0 1-.9-.9l.035-3.239c.012-1.884.356-3.658 2.47-4.134c.2-.045.252.13.29.342q.038.231.053.294Q7.8 13.75 9.892 12.885l.66-.331l.254-.13q.237-.122.276-.15c.012-.01-.165-.206-.407-.464l-1.012-1.067a9 9 0 0 1-.199-.216q-.07-.051-.208.306c-.074.157-.251.252-.272.326q-.02.087.362.72c.164.288.22.508-.31.343c-1.04-.8-1.518-2.273-1.684-3.725c-.004-.035-.162-1.913-.162-1.913a1.2 1.2 0 0 1 1.113-1.281zm12.994 8.68c.037.697-.403.704-1.213.591l-1.783-.276c-.265-.053-.385-.099-.313-.147c.47-.315 3.268-.93 3.31-.168zm-.915-.083l-.926.042c-.85.077-1.452.24.338.336l.103.003c.815.012 1.264-.359.485-.381m1.667-3.601h.01c.79.398.067 1.03-.65 1.393q-.21.106-1.052.315c-.241.04-.457.092-.333.16l.01.005c1.952.958-3.123 1.534-2.495 1.285l.38-.148c.68-.266 1.614-.682 1.666-1.337c.038-.48 1.253-.442 1.493-.968q.072-.16-.144-.389c-.05-.047-.094-.094-.107-.148c-.073-.305.7-.431 1.222-.168m-2.568-.474c-.135 1.198-2.479 4.192-1.949 2.863l.017-.042c.298-.717.376-2.221 1.337-3.221c.25-.26.636.035.595.4m-7.976-.253c.02-.694 1.002-.968 1.346-.347c.01-1.274-1.941-.768-1.346.347',
       fillRule: 'evenodd',
-    },
-  },
-  moonshot: {
-    name: 'Moonshot AI',
-    url: 'https://moonshot.ai',
-    brandColor: '#047AFE',
-    color: '#0067df',
-    markSource: 'simple-icons:kimi — the Kimi family mark',
-    mark: {
-      d: 'M21.765.351C22.998.351 24 1.353 24 2.586S22.998 4.82 21.765 4.82h-1.974c-.15 0-.26-.12-.26-.26V2.586A2.237 2.237 0 0 1 21.765.35M9.41 13.388l8.447-8.377c.16-.16.07-.471-.14-.471h-4.55s-.1.02-.14.06l-9.099 9.029c-.14.14-.35.02-.35-.21V4.81c0-.15-.1-.27-.221-.27H.22c-.12 0-.22.12-.22.27v18.57c0 .15.1.27.22.27h3.137c.12 0 .22-.12.22-.27v-3.79c0-.08.03-.16.08-.21l2.826-2.796c.07-.07.16-.08.241-.03l7.546 5.551a8.9 8.9 0 0 0 4.018 1.493c.12.01.23-.11.23-.27V19.76c0-.14-.08-.25-.19-.26a5.8 5.8 0 0 1-2.355-.942l-6.533-4.73c-.14-.09-.15-.32-.03-.441',
     },
   },
   deepseek: {
