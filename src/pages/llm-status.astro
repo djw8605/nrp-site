@@ -208,7 +208,7 @@ const metadata = {
         : 'bg-white dark:bg-gray-800';
 
     const statusColor = { online: 'text-green-600 dark:text-green-400', down: 'text-red-600 dark:text-red-400', archived: 'text-gray-500 dark:text-gray-400' };
-    const statusLabel = { online: 'Online', down: 'Down', archived: 'Archived' };
+    const statusLabel = { online: 'Online', down: 'Down', archived: 'Offline' };
 
     const name = model.model_name || model.container || 'Unknown';
 
@@ -257,7 +257,7 @@ const metadata = {
     container.innerHTML =
       renderSection('Online', 'bg-green-500', online, false) +
       renderSection('Down (no recent metrics)', 'bg-red-500', down, false) +
-      renderSection('Archived', 'bg-gray-400', archived, true);
+      renderSection('Offline', 'bg-gray-400', archived, true);
   }
 
   let detailCharts = [];
@@ -446,7 +446,7 @@ const metadata = {
     }
 
     const statusColor = { online: 'text-green-600 dark:text-green-400', down: 'text-red-600 dark:text-red-400', archived: 'text-gray-500 dark:text-gray-400' };
-    const statusLabel = { online: 'Online', down: 'Down', archived: 'Archived' };
+    const statusLabel = { online: 'Online', down: 'Down', archived: 'Offline' };
 
     $('detail-content').innerHTML = `
       <div class="flex items-center justify-between mb-4">
