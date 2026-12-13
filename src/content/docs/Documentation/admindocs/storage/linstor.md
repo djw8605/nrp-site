@@ -85,3 +85,10 @@ Check it still has enough copies.
 Repeat for all volumes on the node. Once all are gone, you can remove the node from the cluster.
 
 TieBreakers are fine to be deleted too, and should be re-created by linstor when needed.
+
+## New volumes stay without replicas
+
+If new volumes are created with no replicas and a pod waits on an attach error, look for `Failed to adjust DRBD resource`
+in `linstor err list`. A report saying `discard_granularity must be 0 or a multiple of block_size` comes from DRBD 9.3 on a
+node that LINSTOR gives a block size larger than the discard granularity of the backing disks. The controller property
+`Linstor/Drbd/auto-block-size` is set to `false` for this reason: keep it off, or new volumes on such disks fail again.
