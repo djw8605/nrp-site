@@ -89,6 +89,12 @@ TieBreakers are fine to be deleted too, and should be re-created by linstor when
 ## New volumes stay without replicas
 
 If new volumes are created with no replicas and a pod waits on an attach error, look for `Failed to adjust DRBD resource`
-in `linstor err list`. A report saying `discard_granularity must be 0 or a multiple of block_size` comes from DRBD 9.3 on a
-node that LINSTOR gives a block size larger than the discard granularity of the backing disks. The controller property
-`Linstor/Drbd/auto-block-size` is set to `false` for this reason: keep it off, or new volumes on such disks fail again.
+in `linstor err list`. Two causes are known. Controller properties in the `LinstorCluster` resource's `spec.properties`
+prevent both; the operator keeps them set there, while a property set by hand on the controller isn't tracked.
+
+- `discard_granularity must be 0 or a multiple of block_size`: DRBD 9.3 refuses a block size larger than the discard
+  granularity of the backing disks, and LINSTOR's automatic block size can pick one. `Linstor/Drbd/auto-block-size` is
+  `false` for this reason.
+- `VERIFYAlgNotAvail`: kernels from 6.15 on no longer offer `crct10dif`. LINSTOR can choose it as a volume's automatic
+  DRBD verify algorithm before it places a tie-breaker on a node with such a kernel. `DrbdOptions/Net/verify-alg` is
+  `crc32c`, which every kernel offers, for this reason.
