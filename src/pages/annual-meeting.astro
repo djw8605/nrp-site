@@ -7,12 +7,22 @@ const metadata = {
 
 const meetings = [
   {
+    title: 'Eighth National Research Platform Workshop',
+    shortTitle: '8NRP Workshop',
+    date: 'February 8-11, 2027',
+    location: 'UC San Diego, La Jolla, CA',
+    description: 'Agenda and registration for the eighth National Research Platform workshop.',
+    href: 'https://na.eventscloud.com/website/100174/',
+    cta: 'View Event Details',
+  },
+  {
     title: 'Seventh National Research Platform Workshop',
     shortTitle: '7NRP Workshop',
     date: 'May 5-7, 2026',
     location: 'UC San Diego, La Jolla, CA',
     description: 'Agenda, recordings, and slides from the seventh National Research Platform workshop.',
     href: '/7nrp-workshop/',
+    cta: 'View Materials',
   },
   {
     title: 'Sixth National Research Platform Workshop',
@@ -21,6 +31,7 @@ const meetings = [
     location: 'UC San Diego, La Jolla, CA',
     description: 'Agenda, recordings, and slides from the sixth National Research Platform workshop.',
     href: '/6nrp-workshop/',
+    cta: 'View Materials',
   },
   {
     title: 'Fifth National Research Platform Workshop',
@@ -29,6 +40,7 @@ const meetings = [
     location: 'UC San Diego, La Jolla, CA',
     description: 'Agenda, recordings, and slides from the fifth National Research Platform workshop.',
     href: '/5nrp-workshop/',
+    cta: 'View Materials',
   },
 ];
 ---
@@ -70,9 +82,11 @@ const meetings = [
 
                 <a
                   href={meeting.href}
+                  target={meeting.href.startsWith('https://') ? '_blank' : undefined}
+                  rel={meeting.href.startsWith('https://') ? 'noopener' : undefined}
                   class="inline-flex shrink-0 items-center justify-center rounded-md bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
                 >
-                  View Materials
+                  {meeting.cta}
                 </a>
               </div>
             </article>
