@@ -23,7 +23,7 @@
  * this is a small quotation of published figures with attribution, kept in sync by
  * hand.
  *
- * Every number below was re-read on 2026-12-10 from a single AA snapshot (index
+ * Every number below was re-read on 2026-12-16 from a single AA snapshot (index
  * v5.0.2), taking the unrounded values embedded in the per-model pages and
  * rounding them to one decimal. On 2026-10-27, the day after the previous read,
  * AA replaced Intelligence Index v4 with v5: nine new component evaluations in
@@ -34,9 +34,15 @@
  * metrics.
  *
  * v5 publishes no "estimated" index. A model AA has not run on every component
- * gets no index at all (gemma-4-12b today), so it is `null` and drops out of that
- * chart. `intelligenceIndexEstimated` stays in the type for the chart's sake, but
- * no row sets it.
+ * gets no index at all (gemma-4-12b until December 2026), so it is `null` and
+ * drops out of that chart. `intelligenceIndexEstimated` stays in the type for the
+ * chart's sake, but no row sets it.
+ *
+ * AA gives a model's newest release the bare slug and moves older releases to
+ * dated ones (DeepSeek V4.1 Flash 1214 is `deepseek-v4-1-flash`, 1017 became
+ * `deepseek-v4-1-flash-1017`). A bare slug can therefore start describing a newer
+ * checkpoint than NRP serves: check that `aaVariant` still names the checkpoint
+ * in the model's `huggingfaceId` on every refresh.
  *
  * The coding chart was Terminal-Bench v2.1 until 2026-10-26 and Terminal-Bench
  * 4.0 until 2026-12-10. Index v5.0.2 swapped 4.0 for Terminal-Bench 4.1 — the
@@ -87,7 +93,7 @@ export const BENCHMARK_SOURCE = {
   /** Per-model pages live at `${modelUrlBase}/${aaSlug}`. */
   modelUrlBase: 'https://artificialanalysis.ai/models',
   /** Date the figures below were last read off AA. */
-  retrieved: '2026-12-10',
+  retrieved: '2026-12-16',
 } as const;
 
 export const BENCHMARK_METRICS: BenchmarkMetric[] = [
@@ -128,11 +134,11 @@ export const BENCHMARK_METRICS: BenchmarkMetric[] = [
 export const MODEL_BENCHMARKS: ModelBenchmark[] = [
   {
     modelId: 'deepseek-v4-flash',
-    aaVariant: 'DeepSeek V4.1 Flash 1017 (Max)',
-    aaSlug: 'deepseek-v4-1-flash-1017',
+    aaVariant: 'DeepSeek V4.1 Flash 1214 (Max)',
+    aaSlug: 'deepseek-v4-1-flash',
     creator: 'deepseek',
-    intelligenceIndex: 32.4,
-    terminalBench: 32.3,
+    intelligenceIndex: 40.6,
+    terminalBench: 53.0,
   },
   {
     modelId: 'glm-5',
@@ -183,13 +189,11 @@ export const MODEL_BENCHMARKS: ModelBenchmark[] = [
     terminalBench: 0,
   },
   {
-    // AA publishes no Intelligence Index v5 for this model, so it is absent from
-    // that chart. It does have a Terminal-Bench 4.1 score.
     modelId: 'gemma-small',
     aaVariant: 'Gemma 4 12B (Reasoning)',
     aaSlug: 'gemma-4-12b',
     creator: 'google',
-    intelligenceIndex: null,
+    intelligenceIndex: 3.4,
     terminalBench: 0,
   },
 ];

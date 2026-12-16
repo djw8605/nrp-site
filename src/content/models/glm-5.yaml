@@ -16,9 +16,9 @@ quantization: NVFP4
 reasoningEffortSnippet: 'extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}}  # or "high"; "max" is the default'
 toolCallingDocsUrl: https://recipes.vllm.ai/zai-org/GLM-5.3
 sortOrder: 70
-summary: Z.ai's 753B frontier coding model with NVFP4 weights — the catalog's highest Terminal-Bench 4.1 score, and second on Artificial Analysis' Intelligence Index.
+summary: Z.ai's 753B frontier coding model with NVFP4 weights — second in the catalog on both Terminal-Bench 4.1 and Artificial Analysis' Intelligence Index.
 strengths:
-  - Highest Terminal-Bench 4.1 score in the catalog — 40.9%, ahead of deepseek-v4-flash
+  - Terminal-Bench 4.1 of 40.9%, second in the catalog behind deepseek-v4-flash
   - Artificial Analysis Intelligence Index of 31.6, second in the catalog behind deepseek-v4-flash
   - Strong agentic coding — competitive with commercial frontier models
   - 1M context covers whole codebases and long-document work

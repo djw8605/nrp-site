@@ -737,9 +737,9 @@ External load balancing using expert parallelism load balancers (EPLB) through a
 
 Model parallelism can work in multiple dimensions. For example, a production deployment can combine several of the above model parallelism methods.
 
-Example ([deepseek-ai/DeepSeek-V4.1-Flash-1017](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017), served as `deepseek-v4-flash`):
+Example ([deepseek-ai/DeepSeek-V4.1-Flash-1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214), served as `deepseek-v4-flash`):
 
-DeepSeek-V4.1-Flash-1017 (`DeepseekV41ForCausalLM`) is a sparse multi-head latent attention (MLA) Mixture of Experts (MoE) model with 40 layers, FP8 weights with FP4 experts, Engram n-gram embedding tables, and a 1,048,576-token context window. Its `config.json` sets `num_key_value_heads` to `1`, the single latent KV head of an MLA model.
+DeepSeek-V4.1-Flash-1214 (`DeepseekV41ForCausalLM`) is a sparse multi-head latent attention (MLA) Mixture of Experts (MoE) model with 40 layers, FP8 weights with FP4 experts, Engram n-gram embedding tables, and a 1,048,576-token context window. Its `config.json` sets `num_key_value_heads` to `1`, the single latent KV head of an MLA model.
 
 It runs as one vLLM instance across two 4x H100 (80 GB) nodes with `--tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter`: tensor parallelism inside each node, where the all-reduces stay on NVLink, pipeline parallelism between the nodes, where only the activations at the stage boundary cross the 25 GbE TCP link, and expert parallelism spreading whole expert layers over the four GPUs of each stage. This is the default configuration for one instance of the model, without duplication through data parallelism. The other layouts were measured on the same hardware first:
 
@@ -761,7 +761,7 @@ Both StatefulSets start `vllm serve` through the multi-node supervisor described
 - **Only the head joins the InferencePool.** The head carries `service-group: deepseek-v4-flash-h100`, the selector of `InferencePool/deepseek-v4-flash-h100`, and `component: llm`. The worker serves no API, so it carries neither label and stays out of the pool and the ServiceMonitor.
 - **The head and the worker never share a node** (`podAntiAffinity` on `kubernetes.io/hostname`), since each needs all four GPUs of a node.
 - **Pre-filled claims.** Each pod mounts an existing `rook-ceph-block` claim by name, filled with the checkpoint before the first start, rather than a `volumeClaimTemplate`. `--prepare` still runs `hf download` on every start and returns quickly when the files are present.
-- **One `--served-model-name`**, the repo id, which the route's `modelNameOverride` targets.
+- **Two `--served-model-name`s.** The first is the repo id, which the route's `modelNameOverride` targets. The second is the previous checkpoint's repo id (`deepseek-ai/DeepSeek-V4.1-Flash-1017`), so that a route still naming it keeps working after a checkpoint swap. Drop it once no route names it.
 
 Example Configuration (do not use `--mm-processor-cache-type shm` in multi-node):
 
@@ -870,8 +870,8 @@ spec:
           MASTER_ADDR=deepseek-v41-flash-vllm-inference-0.$SVC
           exec python3 /opt/multinode/multinode_supervisor.py --role head \
             --peer deepseek-v41-flash-vllm-worker-0.$SVC \
-            --prepare 'hf download deepseek-ai/DeepSeek-V4.1-Flash-1017 --cache-dir /workspace/.cache/huggingface/hub' \
-            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1017 --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank 0 --master-addr $MASTER_ADDR --master-port 29501 --api-server-count 8 --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 512 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --cpu-distributed-timeout-seconds 7200 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
+            --prepare 'hf download deepseek-ai/DeepSeek-V4.1-Flash-1214 --cache-dir /workspace/.cache/huggingface/hub' \
+            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1214 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1214 deepseek-ai/DeepSeek-V4.1-Flash-1017 --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank 0 --master-addr $MASTER_ADDR --master-port 29501 --api-server-count 8 --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 512 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --cpu-distributed-timeout-seconds 7200 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}' --enable-request-id-headers --otlp-traces-endpoint http://otel-collector.nrp-llm.svc:4317
         command:
         - bash
         - -c
@@ -1050,8 +1050,8 @@ spec:
           RANK=$(( ${HOSTNAME##*-} + 1 ))
           exec python3 /opt/multinode/multinode_supervisor.py --role worker \
             --peer $MASTER_ADDR \
-            --prepare 'hf download deepseek-ai/DeepSeek-V4.1-Flash-1017 --cache-dir /workspace/.cache/huggingface/hub' \
-            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1017 --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank $RANK --master-addr $MASTER_ADDR --master-port 29501 --headless --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 512 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --cpu-distributed-timeout-seconds 7200 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}'
+            --prepare 'hf download deepseek-ai/DeepSeek-V4.1-Flash-1214 --cache-dir /workspace/.cache/huggingface/hub' \
+            -- vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1214 --served-model-name deepseek-ai/DeepSeek-V4.1-Flash-1214 deepseek-ai/DeepSeek-V4.1-Flash-1017 --port 8000 --host 0.0.0.0 --download-dir /workspace/.cache/huggingface/hub --tensor-parallel-size 4 --pipeline-parallel-size 2 --enable-expert-parallel --enable-ep-weight-filter --nnodes 2 --node-rank $RANK --master-addr $MASTER_ADDR --master-port 29501 --headless --trust-remote-code --enable-chunked-prefill --enable-prefix-caching --max-model-len 1048576 --max-num-seqs 512 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.85 --cpu-distributed-timeout-seconds 7200 --kv-cache-dtype fp8 --engram-config '{"cpu_offload":true}' --enable-auto-tool-choice --tool-call-parser deepseek_v41 --reasoning-parser deepseek_v41 --tokenizer-mode deepseek_v41 --mm-encoder-tp-mode data --mm-processor-cache-gb 8 --default-chat-template-kwargs '{"thinking":true,"reasoning_effort":"max"}'
         command:
         - bash
         - -c
@@ -1208,7 +1208,7 @@ What changes for operators:
 - **Networking.** Cross-node traffic goes over TCP on `eth0` unless the pod has RDMA devices. Set `NCCL_SOCKET_IFNAME=eth0` and, because pods are dual-stack, `NCCL_SOCKET_FAMILY=AF_INET`, so that every node picks the same interface and address family. Leave gloo on its default: `GLOO_SOCKET_IFNAME=eth0` made every cross-node gloo rendezvous take about 6 s instead of 0.5 s.
 - **Settings required on NCCL 2.30 / vLLM 0.30.** Each of these hung the communicator setup silently (0% CPU and GPU, no error) until it was set:
   - `NCCL_NVLS_ENABLE=0`: NCCL 2.30.7 binds NVLS multicast memory, which NRP containers cannot do (there is no fabric capability, and `/dev/nvidia-caps` is empty). Single-node pods crash on this; across nodes, communicator init hangs.
-  - `VLLM_ALLREDUCE_USE_SYMM_MEM=0` and `VLLM_ALLREDUCE_USE_FLASHINFER=0`, whenever the tensor-parallel group spans nodes: both default on and assume the whole TP group sits on one node (CUDA IPC, or multi-node NVLink), so the TP group's setup stalls. NCCL then does the all-reduce. Pipeline parallelism across nodes, as in the DeepSeek-V4.1-Flash-1017 layout above, keeps each TP group on one node and does not need them.
+  - `VLLM_ALLREDUCE_USE_SYMM_MEM=0` and `VLLM_ALLREDUCE_USE_FLASHINFER=0`, whenever the tensor-parallel group spans nodes: both default on and assume the whole TP group sits on one node (CUDA IPC, or multi-node NVLink), so the TP group's setup stalls. NCCL then does the all-reduce. Pipeline parallelism across nodes, as in the DeepSeek-V4.1-Flash-1214 layout above, keeps each TP group on one node and does not need them.
 
 Supervisor (create it once per namespace; every multi-node pair mounts the same ConfigMap):
 
@@ -1777,7 +1777,7 @@ The `service` model (`gatewayroute-service.yaml`) answers from `deepseek-v4-flas
 ```yaml
       backendRefs:
         - name: envoy-ai-gateway-nrp-deepseek-v4-flash-direct
-          modelNameOverride: deepseek-ai/DeepSeek-V4.1-Flash-1017
+          modelNameOverride: deepseek-ai/DeepSeek-V4.1-Flash-1214
           priority: 0
         - name: envoy-ai-gateway-nrp-minimax
           modelNameOverride: MiniMaxAI/MiniMax-M3.1-Flash

@@ -1,7 +1,7 @@
 id: deepseek-v4-flash
 displayName: deepseek-v4-flash
-huggingfaceId: deepseek-ai/DeepSeek-V4.1-Flash-1017
-huggingfaceUrl: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017
+huggingfaceId: deepseek-ai/DeepSeek-V4.1-Flash-1214
+huggingfaceUrl: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
 logo: deepseek.png
 
 status: evaluating
@@ -19,13 +19,14 @@ disableReasoningSnippet: 'extra_body={"chat_template_kwargs": {"thinking": false
 reasoningEffortSnippet: 'extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}}  # or "high"; "max" is the default'
 toolCallingDocsUrl: https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash
 sortOrder: 80
-summary: DeepSeek V4.1 Flash — the catalog's highest Artificial Analysis Intelligence Index, image input, and a full million-token context window.
+summary: DeepSeek V4.1 Flash — the catalog's highest Artificial Analysis Intelligence Index and Terminal-Bench 4.1 score, image input, and a full million-token context window.
 strengths:
-  - Highest Artificial Analysis Intelligence Index in the catalog (32.4)
+  - Highest Artificial Analysis Intelligence Index in the catalog (40.6)
+  - Highest Terminal-Bench 4.1 score in the catalog — 53.0%, ahead of glm-5 (40.9%)
   - 1M context — the largest window in the catalog, shared with glm-5 and minimax — for whole-codebase and long-document work
   - Image input alongside that context — screenshots, figures, and scanned pages
   - Only 16B of 552B parameters active per token, so decoding stays fast for the model's size
-  - Strong reasoning and tool calling
+  - Strong reasoning and tool calling, with several tool calls in one turn, which saves round trips in agent loops
 weaknesses:
   - Images only — no video or audio input
   - Evaluating — availability and configuration may shift
