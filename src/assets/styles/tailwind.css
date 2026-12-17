@@ -9,8 +9,21 @@ html,
 body {
   margin: 0;
   padding: 0;
-  height: 100%;
   width: 100%;
+}
+
+/* `min-height`, never `height`, on body. The sticky header is a direct child of
+   body, and a sticky element can't leave its parent's box: with
+   `body { height: 100% }` body was exactly one viewport tall, so the header let
+   go and scrolled off the page one screen down, taking the menu button with it.
+   Anything that wants to fill the viewport sizes itself against the viewport
+   (`min-h-svh`), not against body. */
+html {
+  height: 100%;
+}
+
+body {
+  min-height: 100%;
 }
 
 @layer base {
@@ -189,19 +202,12 @@ body {
   }
 }
 
-/* The open mobile menu pins the header to the top of the viewport. Left sticky,
-   the header sat wherever the page put it, and the fixed nav panel below assumed
-   it was at the top:
-   - At the top of the page the office-hours strip is above the header, so the
-     bar spans roughly 69-141px and a panel starting at 70px drew its first item
-     over the logo.
-   - Scrolled, it was worse. `html, body { height: 100% }` makes body exactly
-     one viewport tall, and a sticky element can't leave its parent's box, so
-     once `h-screen` made the header a viewport tall too, it was pushed up out
-     of view: no logo, no close button, page content showing through the panel.
-   Pinned, the bar is always at 0-72px (the h-12 toggle plus py-3), which is what
-   `top: 70px` below relies on. It covers the strip (z-10, under the header's
-   z-40) while the menu is open. */
+/* The open mobile menu pins the header to the top of the viewport. The fixed nav
+   panel below starts at `top: 70px`, which assumes the bar is at 0-72px (the h-12
+   toggle plus py-3). Left sticky, it isn't at the top of the page: the
+   office-hours strip sits above it, so the bar spans roughly 69-141px and the
+   panel's first item drew over the logo. Pinned, the header covers the strip
+   (z-10, under the header's z-40) while the menu is open. */
 #header.expanded {
   position: fixed;
   left: 0;
